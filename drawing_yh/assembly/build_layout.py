@@ -43,13 +43,34 @@ def parse_len(v: str | None) -> float:
 def svg_box(src: Path) -> tuple[float, float, float, float]:
     """返回 (minx, miny, width, height) px。"""
     root = ET.parse(src).getroot()
+    # 优先显式 width/height: 带单位(mm/pt/cm/in)按真实换算; 单位缺失/无声明才退回 viewBox
+    w = parse_len(root.get("width"))
+    h = parse_len(root.get("height"))
+    if w > 0 and h > 0:
+        return 0.0, 0.0, w, h
     vb = root.get("viewBox")
     if vb:
         parts = vb.replace(",", " ").split()
         x, y, w, h = (float(v) for v in parts[:4])
         if w > 0 and h > 0:
             return x, y, w, h
-    return 0.0, 0.0, parse_len(root.get("width")), parse_len(root.get("height"))
+    return 0.0, 0.0, 0.0, 0.0
+
+
+def viewbox_size(src: Path) -> tuple[float, float]:
+    """返回 viewBox 的 (w, h) = 内容坐标范围; 无 viewBox 时退回声明尺寸。"""
+    try:
+        root = ET.parse(src).getroot()
+    except Exception:
+        return 0.0, 0.0
+    vb = root.get("viewBox")
+    if vb:
+        parts = vb.replace(",", " ").split()
+        if len(parts) >= 4:
+            w, h = float(parts[2]), float(parts[3])
+            if w > 0 and h > 0:
+                return w, h
+    return parse_len(root.get("width")), parse_len(root.get("height"))
 
 
 def ensure_svg(src: Path, cache: Path, ink: Path) -> Path:
@@ -148,17 +169,18 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
         if not src.exists():
             raise SystemExit(f"panel src 不存在: {src}")
         sv = ensure_svg(src, cache, ink)
-        minx, miny, vw, vh = svg_box(sv)
-        if vw <= 0 or vh <= 0:
+        minx, miny, w_nat, h_nat = svg_box(sv)          # 声明物理尺寸(px)
+        vw, vh = viewbox_size(sv)                        # 内容坐标范围(merge 缩放基准)
+        if w_nat <= 0 or h_nat <= 0 or vw <= 0 or vh <= 0:
             raise SystemExit(f"SVG 尺寸读不到: {sv}")
         if "height_mm" in p:
             h_px = p["height_mm"] * MM
-            w_px = h_px * vw / vh
+            w_px = h_px * w_nat / h_nat
         elif "width_mm" in p:
             w_px = p["width_mm"] * MM
-            h_px = w_px * vh / vw
+            h_px = w_px * h_nat / w_nat
         else:
-            w_px, h_px = vw, vh  # 自然尺寸
+            w_px, h_px = w_nat, h_nat  # 自然尺寸(声明物理尺寸)
         # 统一缩放(2026-09-11 用户): 源图字号不动, 排版时同比例缩小 —— 矢量 transform 无损,
         # 组图上有效字号 = 源字号 × scale(如 8pt×0.875=7pt); 线宽/点大小同步等比变化
         if "scale" in p:
