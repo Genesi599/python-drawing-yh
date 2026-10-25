@@ -13,6 +13,7 @@ marker-dotplot,Single-cell,Marker expression,Marker dot plot,example_gallery/gen
 feature-plot,Single-cell,Embedding,Embedding feature plot,example_gallery/generated/feature_plot.png,drawing_yh/embedding.py,基因表达投影到 UMAP/tSNE 的多基因网格。,共享 grey-red colorbar + 角落 UMAP 箭头轴，按非零百分位裁剪。,"single-cell,umap,feature"
 dumbbell,Quantitative,Comparison,Dumbbell chart,example_gallery/generated/dumbbell.png,drawing_yh/dumbbell.py,Young vs Old 或处理前后均值比较。,箭头方向编码升降，适合通讯强度或 pathway score。,"dumbbell,comparison"
 volcano,Omics,Differential,Volcano plot,example_gallery/assets/gallery_images/volcano.png,drawing_yh/volcano_plot/volcano.py,差异分析结果，logFC × p-value。,适合快速筛选显著上/下调。,"volcano,DEG"
+volcano-gene-rails,Omics,Differential,Volcano + gene rails,example_gallery/generated/volcano_gene_rails.png,drawing_yh/volcano_plot/volcano_rails.py,需要同时展示显著基因名单的差异分析结果。,两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。,"volcano,DEG,label"
 pca,QC,Dimension reduction,PCA score plot,example_gallery/generated/pca_score.png,drawing_yh/pca/PCA.py,样本整体结构、批次、分组分离。,用于 QC 和组间结构展示。,"PCA,QC"
 pca-centroid-guides,QC,Dimension reduction,PCA centroid guides,example_gallery/generated/pca_centroid_guides.png,drawing_yh/pca/__init__.py,PCA 散点中过各组质心画平行参考线。,参考线垂直于组质心最大分离轴，用于强调组间沿主分离方向的错位。,"PCA,QC,centroid"
 heatmap-clustered,Omics,Heatmap,Clustered heatmap,example_gallery/assets/gallery_images/heatmap-clustered.png,drawing_yh/heatmap/heatmap_clustered/heapmap_clustered.py,矩阵聚类、表达模式、样本/基因分组。,适合 feature 数中等的全局模式。,"heatmap,cluster"

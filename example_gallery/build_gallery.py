@@ -641,9 +641,48 @@ def generate_oydeg_enrichment_heatmap() -> Path:
     return out
 
 
+
+def generate_volcano_gene_rails() -> Path:
+    """Volcano + per-direction gene rails（合成数据，演示库模板版式）。"""
+    from drawing_yh.volcano_plot import volcano_with_gene_rails
+
+    rng = np.random.default_rng(11)
+    n_marker = 260
+    n_bg = 2400
+    effect = np.concatenate([
+        rng.normal(0.0, 0.18, n_bg),
+        rng.normal(0.75, 0.25, n_marker // 2),
+        -rng.normal(0.70, 0.22, n_marker // 2),
+    ])
+    fdr = np.clip(
+        np.concatenate([
+            rng.uniform(0.05, 1.0, n_bg),
+            10 ** (-rng.uniform(1.4, 18.0, n_marker // 2)),
+            10 ** (-rng.uniform(1.4, 30.0, n_marker // 2)),
+        ]),
+        1e-30,
+        1.0,
+    )
+    names = [f"GENE{i}" for i in range(len(effect))]
+    df = pd.DataFrame({"gene": names, "log2FC": effect, "padj": fdr})
+
+    fig, _ax, _plotted = volcano_with_gene_rails(
+        df, "log2FC", "padj", label_col="gene",
+        p_cutoff=0.05, fc_cutoff=0.25, top_per_direction=15,
+        xlabel="Effect (log2FC)  (left: down; right: up)",
+        ylabel="\u2212log10(FDR)",
+        legend=True,
+    )
+    out = GEN / "volcano_gene_rails.png"
+    save_fig(fig, out)
+    plt.close(fig)
+    return out
+
+
 def generate_all() -> dict[str, Path]:
     GEN.mkdir(parents=True, exist_ok=True)
     return {
+        "volcano_gene_rails": generate_volcano_gene_rails(),
         "box_plot": generate_box_plot(),
         "scatter_linear_fit": generate_scatter_linear_fit(),
         "bubble_plot": generate_bubble_plot(),
@@ -680,6 +719,7 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("feature-plot", "Single-cell", "Embedding", "Embedding feature plot", generated["feature_plot"], p / "embedding.py", "基因表达投影到 UMAP/tSNE 的多基因网格。", "共享 grey-red colorbar + 角落 UMAP 箭头轴，按非零百分位裁剪。", ("single-cell", "umap", "feature")),
         Example("dumbbell", "Quantitative", "Comparison", "Dumbbell chart", generated["dumbbell"], p / "dumbbell.py", "Young vs Old 或处理前后均值比较。", "箭头方向编码升降，适合通讯强度或 pathway score。", ("dumbbell", "comparison")),
         Example("volcano", "Omics", "Differential", "Volcano plot", p / "volcano_plot/Volcano_plot.png", p / "volcano_plot/volcano.py", "差异分析结果，logFC × p-value。", "适合快速筛选显著上/下调。", ("volcano", "DEG")),
+        Example("volcano-gene-rails", "Omics", "Differential", "Volcano + gene rails", generated["volcano_gene_rails"], p / "volcano_plot/volcano_rails.py", "需要同时展示显著基因名单的差异分析结果。", "两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。", ("volcano", "DEG", "label")),
         Example("pca", "QC", "Dimension reduction", "PCA score plot", generated["pca_score"], p / "pca/PCA.py", "样本整体结构、批次、分组分离。", "用于 QC 和组间结构展示。", ("PCA", "QC")),
         Example("pca-centroid-guides", "QC", "Dimension reduction", "PCA centroid guides", generated["pca_centroid_guides"], p / "pca/__init__.py", "PCA 散点中过各组质心画平行参考线。", "参考线垂直于组质心最大分离轴，用于强调组间沿主分离方向的错位。", ("PCA", "QC", "centroid")),
         Example("heatmap-clustered", "Omics", "Heatmap", "Clustered heatmap", p / "heatmap/heatmap_clustered/HMM 20241126/heatmap_with_colorbar_cluster.png", p / "heatmap/heatmap_clustered/heapmap_clustered.py", "矩阵聚类、表达模式、样本/基因分组。", "适合 feature 数中等的全局模式。", ("heatmap", "cluster")),
