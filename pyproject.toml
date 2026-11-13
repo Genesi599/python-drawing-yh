@@ -4,8 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drawing-yh"
-version = "0.1.1"
+version = "0.1.2"
 description = "Publication-quality scientific figures with automated layout audits: volcano, heatmap, PCA, violin, chord, venn, and more"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Yang Hang"}]
+keywords = ["scientific-figures", "matplotlib", "publication", "volcano", "heatmap", "PCA"]
 requires-python = ">=3.8"
 dependencies = [
     "matplotlib",
