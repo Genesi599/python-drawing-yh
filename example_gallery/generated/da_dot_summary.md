@@ -1,0 +1,1 @@
+DA dot summary: colour = DA score, size = mean |effect|, right = k/n.

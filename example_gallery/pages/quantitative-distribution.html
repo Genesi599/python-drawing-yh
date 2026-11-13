@@ -105,7 +105,8 @@
   <a href="quantitative.html">Quantitative overview</a>
   <a href="quantitative-bar.html">Bar</a>
   <a href="quantitative-distribution.html" class="current">Distribution</a>
-  <a href="#box-plot">  Box plot</a>
+  <a href="#box-plot">  Box plot + sample points</a>
+  <a href="#hist-distribution">  Histogram</a>
   <a href="#violin-plot">  Violin plot</a>
   <a href="quantitative-scatter.html">Scatter</a>
   <a href="quantitative-summary-dot.html">Summary dot</a>
@@ -124,37 +125,63 @@
 </nav>
 <main class="report-main">
 <h1 id="distribution">Distribution</h1>
-<p>Quantitative / Distribution — 2 种示例图。</p>
+<p>Quantitative / Distribution — 3 种示例图。</p>
 <div class="gallery-search" role="search" data-gallery-search="">
 <label>Search</label>
 <input type="search" placeholder="Title, section, text" autocomplete="off" aria-label="Search examples">
 <div class="gallery-search-count" data-gallery-count="">
-2 examples
+3 examples
 </div>
 </div>
 <div class="gallery-grid">
-<article class="gallery-card" id="box-plot" data-search="box-plot Box plot Quantitative Distribution 组间分布与离散程度。 可叠加散点显示样本量。 example_gallery/build_gallery.py box distribution">
+<article class="gallery-card" id="box-plot" data-search="box-plot Box plot + sample points Quantitative Distribution 组间分布与离散程度，叠加每个观测。 箱体在中层、散点在下层，箱不被点遮挡；同一函数也支持「一样本一箱」的 profile 布局（xticks_hidden=True）。 drawing_yh/box_plot/__init__.py box distribution">
 <figure>
-<a href="../generated/box_plot.png"><img src="../generated/box_plot.png" alt="Box plot"></a>
+<a href="../generated/box_plot.png"><img src="../generated/box_plot.png" alt="Box plot + sample points"></a>
 </figure>
 <div class="body">
 <h3>
-Box plot
+Box plot + sample points
 </h3>
 <p>
-组间分布与离散程度。
+组间分布与离散程度，叠加每个观测。
 </p>
 <p>
-<em>可叠加散点显示样本量。</em>
+<em>箱体在中层、散点在下层，箱不被点遮挡；同一函数也支持「一样本一箱」的
+profile 布局（xticks_hidden=True）。</em>
 </p>
 <div class="gallery-meta">
-Quantitative / Distribution · example_gallery/build_gallery.py
+Quantitative / Distribution · drawing_yh/box_plot/__init__.py
 </div>
 <div class="gallery-tags">
 <span>box</span> <span>distribution</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/box_plot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/example_gallery/build_gallery.py">源码/示例</a>
+<a href="../generated/box_plot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/box_plot/__init__.py">源码/示例</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="hist-distribution" data-search="hist-distribution Histogram Quantitative Distribution 单变量分布（QC CV、检出率、feature 计数等）。 可选阈值参考线与图内注记；hist_grid 并列多面板共享样式。 drawing_yh/histogram/__init__.py histogram distribution qc">
+<figure>
+<a href="../generated/hist_panel.png"><img src="../generated/hist_panel.png" alt="Histogram"></a>
+</figure>
+<div class="body">
+<h3>
+Histogram
+</h3>
+<p>
+单变量分布（QC CV、检出率、feature 计数等）。
+</p>
+<p>
+<em>可选阈值参考线与图内注记；hist_grid 并列多面板共享样式。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Distribution · drawing_yh/histogram/__init__.py
+</div>
+<div class="gallery-tags">
+<span>histogram</span> <span>distribution</span> <span>qc</span>
+</div>
+<div class="gallery-links">
+<a href="../generated/hist_panel.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/histogram/__init__.py">源码/示例</a>
 </div>
 </div>
 </article>

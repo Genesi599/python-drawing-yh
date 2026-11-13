@@ -11,6 +11,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 MM = 3.7795275591  # mm → px @96dpi
+# 2026-11-03 Yat2/杨航硬规则: panel 字母 = 常规字重 + 8 pt(不缩字号、不加粗)
+LABEL_WEIGHT = "normal"
+LABEL_SIZE_PX = "9.33"    # 7 pt @96dpi = 原图 8pt x 组图 0.875 缩放(汇报师裁定口径)
+
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
 ET.register_namespace("", SVG_NS)
@@ -194,6 +198,7 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
 
     # 2) 定位
     page_chunks: list[tuple[float, float, list[dict], list, str | None]] = []
+    legend_bold_marker: dict[int, str] = {}
     if mode == "flow":
         target_w = max(page["width_mm"] * MM, max(it["w_px"] for it in items) + 2 * margin)
         if target_w > page["width_mm"] * MM + 0.5:
@@ -240,6 +245,7 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
                     it["y_px"] = y + (label_gap + 10)
                 y += max(it["h_px"] for it in row) + (label_gap + 10) + cap_gap + row_gap
             page_chunks.append((W, page_h, [it for row in prows for it in row], [], None, cfg_page.get('legend')))
+            legend_bold_marker[len(page_chunks)] = cfg_page.get('legend_bold_marker', '**')
     elif mode == "grid":
         g = cfg_page.get("grid", {})
         cell_w = g.get("cell_w_mm", 60) * MM
@@ -266,6 +272,7 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
                 it["x_px"] = margin + label_w + ci * cell_w + (cell_w - w2) / 2
                 it["y_px"] = margin + title_h + ri * cell_h + (cell_h - h2) / 2
         page_chunks.append((W, H, items, grid_rows, grid_title, cfg_page.get('legend')))
+        legend_bold_marker[len(page_chunks)] = cfg_page.get('legend_bold_marker', '**')
     else:  # abs
         W = page["width_mm"] * MM
         H = page["height_mm"] * MM
@@ -281,6 +288,7 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
                     f"abs 模式带 label 的面板 y_mm={p['y_mm']} < 6mm — 字母会贴页边, 请 y_mm ≥ 10 (panel {p.get('id')})")
             it["x_px"], it["y_px"] = p["x_mm"] * MM, p["y_mm"] * MM
         page_chunks.append((W, H, items, [], None, cfg_page.get('legend')))
+        legend_bold_marker[len(page_chunks)] = cfg_page.get('legend_bold_marker', '**')
 
     # 3) 渲染每页
     svg_paths = []
@@ -319,8 +327,10 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
                 ly = float(p.get("label_y_mm", it["y_px"] / MM)) * MM
                 ET.SubElement(svg, "text", {"x": f"{lx:.1f}",
                                             "y": f"{ly - label_gap:.1f}",
-                                            "font-family": "Arial", "font-weight": "bold",
-                                            "font-size": "12"}).text = str(p["label"])
+                                            "font-family": "Arial",
+                                            "font-weight": str(p.get("label_weight", LABEL_WEIGHT)),
+                                            "font-size": str(p.get("label_size_px", LABEL_SIZE_PX)),
+                                            }).text = str(p["label"])
             if p.get("caption"):
                 ET.SubElement(svg, "text", {"x": f"{it['x_px']:.1f}",
                                             "y": f"{it['y_px'] + it['h_px'] + cap_gap:.1f}",
@@ -332,6 +342,8 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
         # page.legend: 发表标准图注(Nature 口径) — Arial 7pt, 行距 1.30 倍(9.1px),
         # 两端文本块; 支持 **bold** 行内标记(面板字母/ "Fig. N |" 用), 自动换行到页宽
         if chunk_legend and ci == len(page_chunks):  # 图注只放最后一页
+            # 2026-11-03: 图注里的字面星号(**P<0.01)会被 bold 解析器吞掉 → 标记可配置
+            LEG_MARK = str(legend_bold_marker.get(ci, "**"))
             LINE_H = 9.1          # 7pt × 1.30
             FS = "9.33"           # 7pt = 9.33px @96dpi
             # 纯图注页(无 panels)从页顶 margin 起; 有图版的页仍放页底
@@ -343,7 +355,7 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
             for line in chunk_legend:
                 # **bold** 段落拆分
                 segs = []
-                for part in str(line).split("**"):
+                for part in str(line).split(LEG_MARK):
                     segs.append(part)
                 full_len = sum(len(s) for s in segs)
                 n_chars = max(20, int(max_w / CHAR_W))
@@ -362,15 +374,15 @@ def build_page(cfg_page: dict, yaml_dir: Path, ink: Path, out_dir: Path, name: s
                 for lo in lines_out:
                     # **bold** 行内渲染
                     x = margin
-                    for si, seg in enumerate(str(line).split("**") if len(lines_out) == 1 else []):
+                    for si, seg in enumerate(str(line).split(LEG_MARK) if len(lines_out) == 1 else []):
                         pass
                     txt_el = ET.SubElement(svg, "text", {
                         "x": f"{margin:.1f}", "y": f"{lg_y0 + yi * LINE_H:.1f}",
                         "font-family": "Arial", "font-size": FS,
                         "fill": "black", "xml:space": "preserve"})
                     # 行内粗体: 用 tspan
-                    if "**" in lo:
-                        for bi, bseg in enumerate(lo.split("**")):
+                    if LEG_MARK in lo:
+                        for bi, bseg in enumerate(lo.split(LEG_MARK)):
                             ts = ET.SubElement(txt_el, "tspan", {
                                 "font-weight": "bold" if bi % 2 == 1 else "normal"})
                             ts.text = bseg
@@ -435,11 +447,24 @@ def main() -> int:
     cfg = load_yaml(yaml_p)
     out_dir = yaml_p.parent / cfg.get("out", "out_layout")
     name = cfg.get("name", "layout")
-    # 清旧输出(保留 .cache)
+    # 清旧输出(保留 .cache + 四件套 sidecar)
+    # 2026-11-11 事故: 重出时把 `<name>*.md` 一并 unlink 了 —— Fig1 v3 的 sidecar
+    # (`composite_fig1_v3.md`, 1,916 B, 19:15 写) 在 19:20 重出后消失, 只剩引擎自己
+    # 产出的 pdf/svg/png。sidecar 是**引擎不产出**的人写/审计产物, 必须跨重出保留:
+    #   .md         图件文字描述(图型/可见文字/编码/n)
+    #   .csv        plotted data(图上实际渲染的数值表)
+    #   .log        _audit.log 门禁实测结论
+    #   .snapshot.py 只读代码副本
+    #   .json/.txt  附带元数据
+    SIDECAR_SUFFIX = (".md", ".csv", ".log", ".snapshot.py", ".json", ".txt")
     if out_dir.exists():
         for old in out_dir.glob(f"{name}*"):
-            if old.is_file():
-                old.unlink()
+            if not old.is_file():
+                continue
+            if old.name.endswith(SIDECAR_SUFFIX):
+                print(f"[keep] sidecar 保留: {old.name}", file=sys.stderr)
+                continue
+            old.unlink()
     pages = cfg.get("pages") or [{"page": cfg["page"], "gutters": cfg.get("gutters", {}),
                                   "mode": "flow" if cfg.get("flow", False) else "abs",
                                   "panels": cfg.get("panels", [])}]

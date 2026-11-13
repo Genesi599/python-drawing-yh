@@ -8,6 +8,7 @@ from PIL import Image
 from pptx import Presentation
 from pptx.util import Inches
 
+from drawing_yh.report.legacy_ppt import load_legacy_specs
 from drawing_yh.report.ppt_engine import (
     PptBuildConfig,
     _add_header,
@@ -42,6 +43,28 @@ class FakeReportConfig:
         }
 
 
+class FakeLegacyConfig:
+    SLIDES = [("legacy", "Legacy", "Legacy slide", "findings")]
+    PPT_SLIDES = {}
+
+    @staticmethod
+    def load_chunks(*, fix_img_for_pages=True):
+        return {
+            "legacy": """## Legacy
+
+![one](report_figs/one.png)
+![two](report_figs/two.png)
+![three](report_figs/three.png)
+
+- bullet one
+- bullet two
+- bullet three
+- bullet four
+- bullet five
+"""
+        }
+
+
 class PptEngineTests(unittest.TestCase):
     def test_shared_parser_reads_project_report_config(self):
         specs = load_draft_specs(FakeReportConfig)
@@ -51,6 +74,18 @@ class PptEngineTests(unittest.TestCase):
         self.assertEqual(specs[0].images, ("report_figs/example.png",))
         self.assertEqual(draft_bullets(specs[0].body_md), ["第一条", "第二条"])
         self.assertIn("备注一", draft_notes(specs[0].body_md))
+
+    def test_legacy_adapter_groups_images_and_moves_overflow_to_notes(self):
+        specs = load_legacy_specs(
+            FakeLegacyConfig,
+            default_subtitle="Legacy",
+            max_images_per_slide=2,
+        )
+        self.assertEqual(len(specs), 2)
+        self.assertEqual([len(spec.images) for spec in specs], [2, 1])
+        self.assertEqual(len(draft_bullets(specs[0].body_md)), 3)
+        self.assertIn("bullet four", draft_notes(specs[0].body_md))
+        self.assertIn("bullet five", draft_notes(specs[0].body_md))
 
     def test_long_title_keeps_fixed_font_and_moves_body_down(self):
         prs = Presentation()

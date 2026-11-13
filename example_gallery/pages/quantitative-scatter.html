@@ -107,7 +107,9 @@
   <a href="quantitative-distribution.html">Distribution</a>
   <a href="quantitative-scatter.html" class="current">Scatter</a>
   <a href="#scatter-linear">  Scatter + linear fit</a>
+  <a href="#scatter-threshold">  Scatter + threshold highlight</a>
   <a href="#bubble-plot">  Bubble plot</a>
+  <a href="#bubble-colorbar">  Bubble + continuous colorbar</a>
   <a href="#rank-plot">  Rank plot</a>
   <a href="quantitative-summary-dot.html">Summary dot</a>
   <a href="quantitative-comparison.html">Comparison</a>
@@ -125,12 +127,12 @@
 </nav>
 <main class="report-main">
 <h1 id="scatter">Scatter</h1>
-<p>Quantitative / Scatter — 3 种示例图。</p>
+<p>Quantitative / Scatter — 5 种示例图。</p>
 <div class="gallery-search" role="search" data-gallery-search="">
 <label>Search</label>
 <input type="search" placeholder="Title, section, text" autocomplete="off" aria-label="Search examples">
 <div class="gallery-search-count" data-gallery-count="">
-3 examples
+5 examples
 </div>
 </div>
 <div class="gallery-grid">
@@ -159,6 +161,32 @@ Quantitative / Scatter · example_gallery/build_gallery.py
 </div>
 </div>
 </article>
+<article class="gallery-card" id="scatter-threshold" data-search="scatter-threshold Scatter + threshold highlight Quantitative Scatter 效应量 × 重要性（如 log2FC × PLS-DA VIP）、任意双连续分数 + 阈值规则。 highlight 掩码决定强调点，vlines/hlines 画阈值虚线；y 轴不是 -log10 p 时用它（火山图仍用 volcano 模板）。 drawing_yh/scatter/threshold_scatter.py scatter threshold effect">
+<figure>
+<a href="../generated/threshold_scatter.png"><img src="../generated/threshold_scatter.png" alt="Scatter + threshold highlight"></a>
+</figure>
+<div class="body">
+<h3>
+Scatter + threshold highlight
+</h3>
+<p>
+效应量 × 重要性（如 log2FC × PLS-DA VIP）、任意双连续分数 + 阈值规则。
+</p>
+<p>
+<em>highlight 掩码决定强调点，vlines/hlines 画阈值虚线；y 轴不是 -log10
+p 时用它（火山图仍用 volcano 模板）。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Scatter · drawing_yh/scatter/threshold_scatter.py
+</div>
+<div class="gallery-tags">
+<span>scatter</span> <span>threshold</span> <span>effect</span>
+</div>
+<div class="gallery-links">
+<a href="../generated/threshold_scatter.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/scatter/threshold_scatter.py">源码/示例</a>
+</div>
+</div>
+</article>
 <article class="gallery-card" id="bubble-plot" data-search="bubble-plot Bubble plot Quantitative Scatter 二维类别矩阵 + 第三变量大小。 颜色和气泡大小可同时编码。 example_gallery/build_gallery.py bubble matrix">
 <figure>
 <a href="../generated/bubble_plot.png"><img src="../generated/bubble_plot.png" alt="Bubble plot"></a>
@@ -181,6 +209,32 @@ Quantitative / Scatter · example_gallery/build_gallery.py
 </div>
 <div class="gallery-links">
 <a href="../generated/bubble_plot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/example_gallery/build_gallery.py">源码/示例</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="bubble-colorbar" data-search="bubble-colorbar Bubble + continuous colorbar Quantitative Scatter 类别 × 类别的矩阵点图 + 连续色标（如 -log10 p）。 bubble_plot(colorbar={...}) 在轴下方预留色条带；xtick_rotation=0 支持两行横排列名。 drawing_yh/bubble/bubble_plot.py bubble colorbar dot">
+<figure>
+<a href="../generated/bubble_colorbar.png"><img src="../generated/bubble_colorbar.png" alt="Bubble + continuous colorbar"></a>
+</figure>
+<div class="body">
+<h3>
+Bubble + continuous colorbar
+</h3>
+<p>
+类别 × 类别的矩阵点图 + 连续色标（如 -log10 p）。
+</p>
+<p>
+<em>bubble_plot(colorbar={…}) 在轴下方预留色条带；xtick_rotation=0
+支持两行横排列名。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Scatter · drawing_yh/bubble/bubble_plot.py
+</div>
+<div class="gallery-tags">
+<span>bubble</span> <span>colorbar</span> <span>dot</span>
+</div>
+<div class="gallery-links">
+<a href="../generated/bubble_colorbar.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bubble/bubble_plot.py">源码/示例</a>
 </div>
 </div>
 </article>

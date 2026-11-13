@@ -107,7 +107,10 @@
   <a href="#bar-horizontal">  Horizontal bar</a>
   <a href="#bar-circular">  Circular bar</a>
   <a href="#bar-enrichment">  Enrichment bar</a>
+  <a href="#bar-enrichment-updown">  Up/down enrichment bars</a>
   <a href="#bar-waterfall">  Waterfall</a>
+  <a href="#bar-grouped-stacked">  Grouped + stacked bar</a>
+  <a href="#bar-grouped-horizontal">  Grouped horizontal bar</a>
   <a href="quantitative-distribution.html">Distribution</a>
   <a href="quantitative-scatter.html">Scatter</a>
   <a href="quantitative-summary-dot.html">Summary dot</a>
@@ -126,12 +129,12 @@
 </nav>
 <main class="report-main">
 <h1 id="bar">Bar</h1>
-<p>Quantitative / Bar — 4 种示例图。</p>
+<p>Quantitative / Bar — 7 种示例图。</p>
 <div class="gallery-search" role="search" data-gallery-search="">
 <label>Search</label>
 <input type="search" placeholder="Title, section, text" autocomplete="off" aria-label="Search examples">
 <div class="gallery-search-count" data-gallery-count="">
-4 examples
+7 examples
 </div>
 </div>
 <div class="gallery-grid">
@@ -210,6 +213,35 @@ Quantitative / Bar · drawing_yh/bar/enrichment_bar/enrichment_bar.py
 </div>
 </div>
 </article>
+<article class="gallery-card" id="bar-enrichment-updown" data-search="bar-enrichment-updown Up/down enrichment bars Quantitative Bar 同一套富集结果按方向分上下两栏（如随龄升高 / 降低的代谢物通路），条内标 term 与命中分子。 输入 up / down 两个表（含 Term、P-value、Genes 列）；横轴 -log10(p)；两栏 x 轴需调用方对齐（ax.set_xlim 同值）；字号 8 pt 由包内常量提供。 drawing_yh/bar/enrichment_bar/enrichment_bar.py bar enrichment up-down pathway">
+<figure>
+<a href="../generated/enrichment_updown.png"><img src="../generated/enrichment_updown.png" alt="Up/down enrichment bars"></a>
+</figure>
+<div class="body">
+<h3>
+Up/down enrichment bars
+</h3>
+<p>
+同一套富集结果按方向分上下两栏（如随龄升高 / 降低的代谢物通路），条内标
+term 与命中分子。
+</p>
+<p>
+<em>输入 up / down 两个表（含 Term、P-value、Genes 列）；横轴
+-log10(p)；两栏 x 轴需调用方对齐（ax.set_xlim 同值）；字号 8 pt
+由包内常量提供。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Bar · drawing_yh/bar/enrichment_bar/enrichment_bar.py
+</div>
+<div class="gallery-tags">
+<span>bar</span> <span>enrichment</span> <span>up-down</span>
+<span>pathway</span>
+</div>
+<div class="gallery-links">
+<a href="../generated/enrichment_updown.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/enrichment_bar/enrichment_bar.py">源码/示例</a>
+</div>
+</div>
+</article>
 <article class="gallery-card" id="bar-waterfall" data-search="bar-waterfall Waterfall Quantitative Bar 按方向和幅度排序的连续变化。 适合展示个体、基因或通路的正负变化。 drawing_yh/bar/waterfall/waterfall.py bar waterfall">
 <figure>
 <a href="../assets/gallery_images/bar-waterfall.png"><img src="../assets/gallery_images/bar-waterfall.png" alt="Waterfall"></a>
@@ -232,6 +264,58 @@ Quantitative / Bar · drawing_yh/bar/waterfall/waterfall.py
 </div>
 <div class="gallery-links">
 <a href="../assets/gallery_images/bar-waterfall.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/waterfall/waterfall.py">源码/示例</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="bar-grouped-stacked" data-search="bar-grouped-stacked Grouped + stacked bar Quantitative Bar 按类别分组（如 POS / NEG）、组内并排两种集合、每种集合再按方向堆叠的计数图。 full = 实心、robust = 斜纹；柱顶自动标总数与 up/down 拆分，不用手写 text。 drawing_yh/bar/__init__.py bar stacked count">
+<figure>
+<a href="../generated/grouped_stack_bar.png"><img src="../generated/grouped_stack_bar.png" alt="Grouped + stacked bar"></a>
+</figure>
+<div class="body">
+<h3>
+Grouped + stacked bar
+</h3>
+<p>
+按类别分组（如 POS /
+NEG）、组内并排两种集合、每种集合再按方向堆叠的计数图。
+</p>
+<p>
+<em>full = 实心、robust = 斜纹；柱顶自动标总数与 up/down 拆分，不用手写
+text。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Bar · drawing_yh/bar/__init__.py
+</div>
+<div class="gallery-tags">
+<span>bar</span> <span>stacked</span> <span>count</span>
+</div>
+<div class="gallery-links">
+<a href="../generated/grouped_stack_bar.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/__init__.py">源码/示例</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="bar-grouped-horizontal" data-search="bar-grouped-horizontal Grouped horizontal bar Quantitative Bar 富集 fold、指标对比等横向分组条，可高亮唯一显著项。 highlight 掩码把显著条改色并加图例；流式注释 q 值写在条尾。 drawing_yh/bar/__init__.py bar enrichment horizontal">
+<figure>
+<a href="../generated/grouped_hbar.png"><img src="../generated/grouped_hbar.png" alt="Grouped horizontal bar"></a>
+</figure>
+<div class="body">
+<h3>
+Grouped horizontal bar
+</h3>
+<p>
+富集 fold、指标对比等横向分组条，可高亮唯一显著项。
+</p>
+<p>
+<em>highlight 掩码把显著条改色并加图例；流式注释 q 值写在条尾。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Bar · drawing_yh/bar/__init__.py
+</div>
+<div class="gallery-tags">
+<span>bar</span> <span>enrichment</span> <span>horizontal</span>
+</div>
+<div class="gallery-links">
+<a href="../generated/grouped_hbar.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/__init__.py">源码/示例</a>
 </div>
 </div>
 </article>

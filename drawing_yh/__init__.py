@@ -120,7 +120,7 @@ from .heatmap import (heatmap_with_row_bars, clustermap_annot,  # noqa: E402
                       plot_oydeg_heatmap_enrichment,
                       plot_enrichment_dotplot, pick_enrich_terms,
                       plot_rescue_arrow_heatmap,
-                      plot_staircase_rescue_heatmap)
+                      plot_staircase_rescue_heatmap, missingness_matrix)
 from . import report                                    # noqa: E402,F401
 from .network import hub_spoke                          # noqa: E402
 from .volcano_plot import volcano, volcano_with_gene_rails   # noqa: E402
@@ -131,12 +131,21 @@ from .umap_overlay import (                             # noqa: E402
 from . import umap_overlay                              # noqa: E402,F401
 from .bubble import bubble_plot, two_tone_ticklabels    # noqa: E402
 from . import bubble                                    # noqa: E402,F401
+from .box_plot import box_strip, box_stats              # noqa: E402
+from . import box_plot                                  # noqa: E402,F401
+from .bar import grouped_stack_bar, grouped_hbar, enrich_up_down        # noqa: E402
+from . import bar                                       # noqa: E402,F401
+from .histogram import hist_panel, hist_grid            # noqa: E402
+from . import histogram                                 # noqa: E402,F401
+from .scatter import threshold_scatter                  # noqa: E402
+from .scatter import da_dot_summary                       # noqa: E402
+from . import scatter                                   # noqa: E402,F401
 from .proportion_strip import (                         # noqa: E402
     DEFAULT_AGE_COLORS,
     fraction_by_age_panel, fraction_by_age_figure,
 )
 from . import proportion_strip                          # noqa: E402,F401
-from .pca import parallel_centroid_guides                # noqa: E402
+from .pca import parallel_centroid_guides, pca_score_plot, pca_iqr_outlier_screen   # noqa: E402
 from . import pca as pca                                 # noqa: E402,F401
 from .tile_heatmap import tile_heatmap                  # noqa: E402
 from .lollipop import lollipop_plot                     # noqa: E402
@@ -172,6 +181,7 @@ __all__ = [
     "venn_diagram",
     "marker_dotplot",
     "feature_plot",
+    "pca_score_plot",
     "heatmap_with_row_bars",
     "plot_oydeg_heatmap_enrichment",
     "plot_rescue_arrow_heatmap",
@@ -202,6 +212,14 @@ __all__ = [
     # bubble plot
     "bubble_plot", "two_tone_ticklabels",
     "bubble",
+    # box plot (grouped boxes + optional per-sample points)
+    "box_strip", "box_stats", "box_plot",
+    # bar (grouped / stacked / grouped-horizontal)
+    "grouped_stack_bar", "grouped_hbar", "enrich_up_down", "bar",
+    # histogram (distribution of a numeric vector)
+    "hist_panel", "hist_grid", "histogram",
+    # threshold scatter (continuous x/y + highlight mask)
+    "threshold_scatter", "scatter",
     # proportion strip (boxplot + dots)
     "DEFAULT_AGE_COLORS",
     "fraction_by_age_panel", "fraction_by_age_figure",
@@ -214,6 +232,7 @@ __all__ = [
     "IconPlacement", "copy_flat_cell_template", "default_anchor_map",
     "flat_cell_attribution_path", "flat_cell_preview_path",
     "flat_cell_template_path", "cell_schematic",
+    "pca_iqr_outlier_screen",
 ]
 from .layout_audit import audit_layout, LayoutAuditError     # noqa: E402
 from . import layout_audit                                   # noqa: E402,F401

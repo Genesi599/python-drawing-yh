@@ -1,0 +1,3 @@
+Gene_set,Pathway ID,Term,Overlap,P-value,Genes,k,M,N,K,Adjusted P-value,neg_log10_p
+KEGG,hsa00760,[KEGG] Nicotinate and nicotinamide metabolism,2/11,0.03728118486141952,N1-Methyl-2-pyridone-5-carboxamide;N1-Methyl-4-pyridone-3-carboxamide,2,11,375,11,0.07456236972283904,1.4285102934586378
+KEGG,hsa02010,[KEGG] ABC transporters,2/45,0.38841902580593346,cystine;urea,2,45,375,11,0.38841902580593346,0.410699505334166

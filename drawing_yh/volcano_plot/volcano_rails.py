@@ -66,6 +66,8 @@ def volcano_with_gene_rails(
     p_cutoff: float = 0.05,
     fc_cutoff: float = 0.25,
     top_per_direction: int = 20,
+    rank_by: str = "effect",
+    label_wrap: Optional[int] = None,
     up_cmap: Sequence[str] = ("#F8C9C2", "#7E0A02"),
     down_cmap: Sequence[str] = ("#BDD9F0", "#05264A"),
     weak_color: str = "#BDBDBD",
@@ -88,6 +90,25 @@ def volcano_with_gene_rails(
     height_pad: float = 1.04,
     audit: bool = True,
     ax=None,
+    mark_col: Optional[str] = None,
+    mark_values: Optional[Sequence[str]] = None,
+    mark_edge_color: str = "#333333",
+    mark_lw: float = 0.6,
+    mark_scale: float = 2.1,
+    mark_label: Optional[str] = None,
+    label_by_col: Optional[str] = None,
+    label_per_group: Optional[int] = None,
+    label_values: Optional[Sequence[str]] = None,
+    label_by_direction: bool = False,
+    chip_shape_col: Optional[str] = None,
+    chip_shape_markers: Optional[dict] = None,
+    chip_group_order: Optional[Sequence[str]] = None,
+    fill_col: Optional[str] = None,
+    open_values: Optional[Sequence[str]] = None,
+    open_edge_lw: float = 1.1,
+    open_label: Optional[str] = None,
+    shape_col: Optional[str] = None,
+    shape_markers: Optional[dict] = None,
 ):
     """Draw a volcano with square log-FC chips + leader lines on both rails.
 
@@ -104,7 +125,13 @@ def volcano_with_gene_rails(
     p_cutoff, fc_cutoff : float
         判定阈值；同时满足才算显著（决定配色与是否可标注）。
     top_per_direction : int
-        上、下调各标注多少个基因（按 |effect| 降序）。
+        上、下调各标注多少个基因。
+    label_wrap : int | None
+        标签折行宽度（字符）。``None`` = 不折行；给值时用 textwrap 在词/分隔符处折行，
+        使完整名称可显示而不被截断。
+    rank_by : {"effect", "combined"}
+        名单排序依据：``effect`` = 仅按 |effect| 降序（默认，向后兼容）；
+        ``combined`` = 按 |effect| × −log10(p) 降序，同时兼顾效应量与显著性。
     level_edges : Sequence[float] | None
         |effect| 分档边界；缺省按 ``fc_cutoff`` 到数据最大 |effect| 等分 4 段。
     level_shades : Sequence[float]
@@ -133,6 +160,13 @@ def volcano_with_gene_rails(
             "neglog10_p": yvals,
         }
     ).dropna(subset=["effect", "neglog10_p"])
+    # 透传类别标记列（mark_col）到 plotted，供空心圈标记使用
+    if fill_col is not None and fill_col in data.columns:
+        plotted[fill_col] = data.loc[plotted.index, fill_col].astype(str).to_numpy()
+    if shape_col is not None and shape_col in data.columns:
+        plotted[shape_col] = data.loc[plotted.index, shape_col].astype(str).to_numpy()
+    if mark_col is not None and mark_col in data.columns:
+        plotted[mark_col] = data.loc[plotted.index, mark_col].astype(str).to_numpy()
     plotted["abs_effect"] = plotted["effect"].abs()
     plotted["passes_threshold"] = (
         (plotted["neglog10_p"] >= -np.log10(p_cutoff))
@@ -163,12 +197,28 @@ def volcano_with_gene_rails(
         level = max(0, min(level, len(shades) - 1))
         return shades[level], cmaps[direction](float(shades[level]))
 
+    # 名单排序：默认按 |effect|；combined = |effect| × −log10(p)，兼顾效应量与显著性
+    if rank_by == "combined":
+        plotted["rank_score"] = plotted["abs_effect"] * plotted["neglog10_p"].clip(lower=1e-12)
+        rank_col = "rank_score"
+    else:
+        rank_col = "abs_effect"
     labelled_names: list[str] = []
-    for direction in ("up", "down"):
-        sel = plotted[
-            plotted["passes_threshold"] & plotted["has_symbol"] & plotted["direction"].eq(direction)
-        ].nlargest(top_per_direction, "abs_effect")
-        labelled_names.extend(sel["feature"].tolist())
+    if label_by_col is not None and label_per_group and label_by_col in plotted.columns:
+        # 按类别各取 top-N（不分方向），例如内源 top5 + 外源 top5
+        base_sel = plotted[plotted["passes_threshold"] & plotted["has_symbol"]]
+        if label_values:
+            base_sel = base_sel[base_sel[label_by_col].astype(str).isin([str(v) for v in label_values])]
+        keys = [label_by_col] if not label_by_direction else ["direction", label_by_col]
+        sel = (base_sel.sort_values(rank_col, ascending=False)
+               .groupby(keys, group_keys=False).head(int(label_per_group)))
+        labelled_names = sel["feature"].tolist()
+    else:
+        for direction in ("up", "down"):
+            sel = plotted[
+                plotted["passes_threshold"] & plotted["has_symbol"] & plotted["direction"].eq(direction)
+            ].nlargest(top_per_direction, rank_col)
+            labelled_names.extend(sel["feature"].tolist())
     plotted["labelled"] = plotted["feature"].isin(labelled_names)
 
     if ax is None:
@@ -188,10 +238,50 @@ def volcano_with_gene_rails(
         if part.empty:
             continue
         colors = [colour_for(direction, a)[1] for a in part["abs_effect"].to_numpy()]
-        ax.scatter(
-            part["effect"], part["neglog10_p"], s=16, marker="o", c=colors,
-            alpha=0.95, edgecolor="white", linewidth=0.3, zorder=3,
-        )
+        if shape_col is not None and shape_col in part.columns and shape_markers:
+            cats = part[shape_col].astype(str)
+            # 实心/空心拆分：fill_col 命中 open_values 的点画空心（候选命名）
+            if fill_col is not None and fill_col in part.columns:
+                oflag = part[fill_col].astype(str)
+                ov = set(open_values) if open_values else None
+                open_mask = oflag.isin(ov).to_numpy() if ov else (oflag.str.len() > 0).to_numpy()
+            else:
+                open_mask = np.zeros(len(part), dtype=bool)
+            for cat, mk in shape_markers.items():
+                m = cats.eq(str(cat)).to_numpy()
+                if not m.any():
+                    continue
+                solid = m & ~open_mask
+                if solid.any():
+                    ax.scatter(
+                        part.loc[solid, "effect"], part.loc[solid, "neglog10_p"], s=18, marker=mk,
+                        c=[c for c, keep in zip(colors, solid) if keep],
+                        alpha=0.95, edgecolor="white", linewidth=0.3, zorder=3,
+                    )
+                hollow = m & open_mask
+                if hollow.any():
+                    ax.scatter(
+                        part.loc[hollow, "effect"], part.loc[hollow, "neglog10_p"], s=22, marker=mk,
+                        facecolors="none",
+                        edgecolors=[c for c, keep in zip(colors, hollow) if keep],
+                        linewidths=open_edge_lw, alpha=0.95, zorder=3.1,
+                    )
+        else:
+            ax.scatter(
+                part["effect"], part["neglog10_p"], s=16, marker="o", c=colors,
+                alpha=0.95, edgecolor="white", linewidth=0.3, zorder=3,
+            )
+        # 类别标记：mark_col 命中 mark_values 的显著点叠加空心圈（不改方向配色）
+        if mark_col is not None and mark_col in part.columns:
+            mv = set(mark_values) if mark_values else None
+            flag = part[mark_col].astype(str)
+            mask = flag.isin(mv) if mv else (flag.str.len() > 0) & (flag.ne("nan"))
+            if mask.any():
+                ax.scatter(
+                    part.loc[mask, "effect"], part.loc[mask, "neglog10_p"],
+                    s=16 * mark_scale, marker="o", facecolors="none",
+                    edgecolors=mark_edge_color, linewidths=mark_lw, zorder=4.2,
+                )
 
     # --- 阈值线（置顶）---
     fdr_y = -np.log10(p_cutoff)
@@ -234,25 +324,71 @@ def volcano_with_gene_rails(
     texts: list = []
     chip_boxes: list = []
     for direction, side in (("up", 1), ("down", -1)):
-        rows = (
-            plotted[plotted["labelled"] & plotted["direction"].eq(direction)]
-            .sort_values("abs_effect", ascending=False)
-        )
+        # rail 纵向顺序与选人规则保持一致（combined 时按 rank_score，否则按 |effect|）
+        rows = plotted[plotted["labelled"] & plotted["direction"].eq(direction)]
+        if chip_shape_col is not None and chip_shape_col in rows.columns:
+            order = list(chip_group_order) if chip_group_order else []
+            rows = rows.assign(
+                _grp_order=rows[chip_shape_col].astype(str).map(
+                    {v: i for i, v in enumerate(order)}).fillna(len(order))
+            ).sort_values(["_grp_order", rank_col], ascending=[True, False])
+        else:
+            rows = rows.sort_values(rank_col, ascending=False)
         if rows.empty:
             continue
-        slots = np.linspace(y_top, y_bottom, len(rows))
+        if label_wrap:
+            import textwrap
+            n_lines = np.array([
+                max(1, len(textwrap.wrap(str(f), width=label_wrap, break_long_words=True,
+                                         break_on_hyphens=True)))
+                for f in rows["feature"]
+            ], dtype=float)
+            weights = n_lines / n_lines.sum()
+            mids = np.cumsum(weights) - weights / 2.0
+            slots = y_top + mids * (y_bottom - y_top)
+        else:
+            slots = np.linspace(y_top, y_bottom, len(rows))
         xs = np.full(len(rows), chip_base * side)
         faces = [colour_for(direction, a)[1] for a in rows["abs_effect"].to_numpy()]
-        ax.scatter(xs, slots, marker="s", s=chip_size_pt2, c=faces,
-                   edgecolor="#333333", linewidth=0.35, zorder=6, clip_on=False)
+        if chip_shape_col is not None and chip_shape_markers and chip_shape_col in rows.columns:
+            cats = rows[chip_shape_col].astype(str).to_numpy()
+            for cat, mk in chip_shape_markers.items():
+                m = cats == str(cat)
+                if not m.any():
+                    continue
+                if fill_col is not None and fill_col in rows.columns:
+                    oflag = rows[fill_col].astype(str).to_numpy()
+                    ov = set(open_values) if open_values else None
+                    opn = np.isin(oflag, list(ov)) if ov else np.array([len(str(x)) > 0 for x in oflag])
+                else:
+                    opn = np.zeros(len(rows), dtype=bool)
+                solid_m = m & ~opn
+                if solid_m.any():
+                    ax.scatter(np.asarray(xs)[solid_m], np.asarray(slots)[solid_m], marker=mk,
+                               s=chip_size_pt2, c=[f for f, keep in zip(faces, solid_m) if keep],
+                               edgecolor="#333333", linewidth=0.35, zorder=6, clip_on=False)
+                hollow_m = m & opn
+                if hollow_m.any():
+                    ax.scatter(np.asarray(xs)[hollow_m], np.asarray(slots)[hollow_m], marker=mk,
+                               s=chip_size_pt2, facecolors="none",
+                               edgecolors=[f for f, keep in zip(faces, hollow_m) if keep],
+                               linewidths=open_edge_lw, zorder=6, clip_on=False)
+        else:
+            ax.scatter(xs, slots, marker="s", s=chip_size_pt2, c=faces,
+                       edgecolor="#333333", linewidth=0.35, zorder=6, clip_on=False)
         for x_c, slot_y in zip(xs, slots):
             px, py = ax.transData.transform((float(x_c), float(slot_y)))
             chip_boxes.append(mtransforms.Bbox.from_extents(
                 px - chip_half_px, py - chip_half_px, px + chip_half_px, py + chip_half_px))
         x_text = (chip_base + gap) * side
         for row, slot_y, face in zip(rows.itertuples(index=False), slots, faces):
+            shown = row.feature
+            if label_wrap:
+                import textwrap
+                shown = "\n".join(textwrap.wrap(str(row.feature), width=label_wrap,
+                                                 break_long_words=True, break_on_hyphens=True)) or shown
             texts.append(ax.text(
-                x_text, slot_y, row.feature,
+                x_text, slot_y, shown,
                 ha="left" if side > 0 else "right", va="center",
                 fontsize=plt.rcParams.get("font.size", 8), clip_on=False, zorder=7,
             ))
@@ -287,6 +423,21 @@ def volcano_with_gene_rails(
             f"below threshold (n={int(counts.get('below', 0))})",
             f"chip colour = |{x}| (low to high)",
         ]
+        if fill_col is not None and open_label:
+            handles.append(Line2D([0], [0], marker="o", linestyle="none", markersize=6.4,
+                                  markerfacecolor="none", markeredgecolor="#666666",
+                                  markeredgewidth=open_edge_lw))
+            labels.append(open_label)
+        if shape_col is not None and shape_markers:
+            for cat, mk in shape_markers.items():
+                handles.append(Line2D([0], [0], marker=mk, linestyle="none", markersize=5.4,
+                                      markerfacecolor="#BDBDBD", markeredgecolor="white"))
+                labels.append(str(cat))
+        if mark_col is not None and mark_label:
+            handles.append(Line2D([0], [0], marker="o", linestyle="none", markersize=6.2,
+                                  markerfacecolor="none", markeredgecolor=mark_edge_color,
+                                  markeredgewidth=mark_lw * 1.6))
+            labels.append(mark_label)
         ax.legend(handles=handles, labels=labels, loc="upper center",
                   bbox_to_anchor=(0.5, -0.115), ncol=legend_ncol, frameon=False,
                   handletextpad=0.4, columnspacing=1.1)

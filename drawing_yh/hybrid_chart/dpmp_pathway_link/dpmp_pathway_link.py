@@ -29,26 +29,14 @@ import sys
 sys.path.insert(0, r'C:/Users/yh109/Documents/GitHub/python-drawing-yh')
 import drawing_yh  # noqa: F401  8pt / Arial 全局标准
 
-"""模板化数据入口: 四个 CSV 路径可经 CLI 覆盖。
-用法:
-  python dpmp_pathway_link.py [--sig S.csv --all A.csv --up U.csv --down D.csv]
-默认 = 骨髓微环境项目 BMIF 代谢组(杨航 2026-10-12 定稿参数内置)。
-"""
-import argparse
+HERE = Path(__file__).resolve().parent
+PROJ = Path(r'D:/Projects/Bone_Marrow_Aging')
+FIGSRC = Path(r'C:/Users/yh109/Documents/GitHub/projects-yh/Bone_Marrow_Aging/figure')
 
-_ap = argparse.ArgumentParser()
-_ap.add_argument('--sig', default=r'D:/Projects/Bone_Marrow_Aging/metabonomics/analysis/data/by_sex/metabolite_age_correlations_significant_all.csv')
-_ap.add_argument('--all', dest='allcsv', default=r'D:/Projects/Bone_Marrow_Aging/metabonomics/analysis/data/by_sex/metabolite_age_correlations_all.csv')
-_ap.add_argument('--up', default=r'C:/Users/yh109/Documents/GitHub/projects-yh/Bone_Marrow_Aging/figure/metabolome_pathway_enrichment/data/enrich_up.csv')
-_ap.add_argument('--down', default=r'C:/Users/yh109/Documents/GitHub/projects-yh/Bone_Marrow_Aging/figure/metabolome_pathway_enrichment/data/enrich_down.csv')
-_ap.add_argument('--outdir', default=None, help='输出目录(默认脚本旁 figure/)')
-ARGS, _ = _ap.parse_known_args()
-
-SIG = Path(ARGS.sig)
-ALLF = Path(ARGS.allcsv)
-UP = Path(ARGS.up)
-DN = Path(ARGS.down)
-OUTDIR = Path(ARGS.outdir) if ARGS.outdir else Path(__file__).resolve().parent / 'figure'
+SIG = PROJ / 'metabonomics/analysis/data/by_sex/metabolite_age_correlations_significant_all.csv'
+ALLF = PROJ / 'metabonomics/analysis/data/by_sex/metabolite_age_correlations_all.csv'
+UP = FIGSRC / 'metabolome_pathway_enrichment/data/enrich_up.csv'
+DN = FIGSRC / 'metabolome_pathway_enrichment/data/enrich_down.csv'
 
 DIAG = False  # 编号诊断线(已确认, 关闭)
 
@@ -69,6 +57,12 @@ up = pd.read_csv(UP)
 dn = pd.read_csv(DN)
 up = up[up['P-value'] < 0.40]
 dn = dn[dn['P-value'] < 0.25]
+# 语义去重(2026-10-12 杨航确认): 成员互为子集的两对各留一条
+#   留 SMPDB Glycine and Serine(3 成员), 去 KEGG Glycine,serine and threonine(2 成员为其子集)
+#   留 KEGG Steroid hormone biosynthesis(3 成员), 去 SMPDB Androstenedione(2 成员为其子集)
+DROP = {'hsa00260', 'SMP0030406', 'hsa04976'}   # +Bile secretion(类固醇结合物胆汁排泄, 骨髓关联弱, 2026-10-12 杨航确认去)
+up = up[~up['Pathway ID'].isin(DROP)]
+dn = dn[~dn['Pathway ID'].isin(DROP)]
 
 
 def _term_rows(df):
@@ -95,7 +89,7 @@ blk_w = band_w
 funnel_w = 0.34
 plot_w = max(len(t) for t, _, _ in terms) * 0.058 + 0.06 + 0.17
 tail_w = 0.35
-fig_h = 4.25
+fig_h = 4.10
 fig_w = name_w + blk_w + zoom_w + band_w + funnel_w + plot_w + tail_w
 
 fig = plt.figure(figsize=(fig_w, fig_h))
@@ -104,8 +98,7 @@ ax.set_xlim(0, fig_w)
 ax.set_ylim(0, fig_h)
 ax.axis('off')
 
-ax.add_patch(plt.Rectangle((0, 0), fig_w, fig_h, facecolor='#F2F2F2', edgecolor='none', zorder=-10))
-band_ttl = 0.30   # 顶部留白
+band_ttl = 0.18   # 顶部留白
 
 x_blk1 = name_w
 x_band0 = x_blk1 + blk_w + zoom_w
@@ -123,7 +116,7 @@ cmap = plt.colormaps['RdBu_r']
 vmax = float(band_df.spearman_rho.abs().max())
 
 # ——— 中间: 全量窄色带 ———
-band_top = fig_h - band_ttl - 0.50
+band_top = fig_h - band_ttl - 0.34
 band_bot = 0.62
 band_h = band_top - band_bot
 N_BIN = 60
@@ -160,8 +153,8 @@ for i, v in enumerate(np.linspace(vmax, -vmax, 24)):
     ax.add_patch(plt.Rectangle((lg_x, lg_y0 - (i + 1) * lg_h / 24), 0.045, lg_h / 24,
                                facecolor=cmap((v + vmax) / (2 * vmax)), edgecolor='none'))
 for v, yy in [(vmax, lg_y0), (0, lg_y0 - lg_h / 2), (-vmax, lg_y0 - lg_h)]:
-    ax.text(lg_x - 0.015, yy, '%+.1f' % v, ha='right', va='center', fontsize=FS - 2)
-ax.text(lg_x + 0.022, lg_y0 - lg_h - 0.11, 'ρ', ha='center', fontsize=FS - 1)
+    ax.text(lg_x - 0.015, yy, '%+.1f' % v, ha='right', va='center', fontsize=FS)
+ax.text(lg_x + 0.022, lg_y0 - lg_h - 0.11, 'ρ', ha='center', fontsize=FS)
 
 
 # ——— zoom 三段式指示(左块 ↔ 色带对应位置) ———
@@ -186,10 +179,19 @@ zoom_pointer(dn_sig_center, float(np.mean(dn_ys)))
 
 # ——— 右侧: 通路棒棒糖(竖线束, 左短右长 + 末端空心圆) ———
 C_UP, C_DN = '#C51B7D', '#2C7BB6'
-col_top = up_blk_top
+col_top = up_blk_top + 0.30   # 右列上移: 补偿横轴在列下方占的空间, 使 右区(列+轴) 与色带垂直居中
 col_bot = dn_blk_top - 9 * row_h
 pitch_all = (col_top - col_bot) / len(terms)
 term_ys = [col_top - (i + 0.5) * pitch_all for i in range(len(terms))]
+MEMBERS = {
+ 'Nicotinate and nicotinamide metabolism': 'N1-Me-2-pyridone-5-CA; N1-Me-4-pyridone-3-CA',
+ 'ABC transporters': 'cystine; urea',
+ 'Steroid hormone biosynthesis': 'DHEA-S; androsterone-G; etiocholanolone-G',
+ 'Spermidine and Spermine Biosynthesis': 'MTA; SAM',
+ 'Metabolism of vitamins and cofactors': 'p-hydroxybenzaldehyde; urate',
+ 'Glycine and Serine Metabolism': 'SAM; glycerate; guanidinoacetate',
+ 'SLC transporter disorders': 'thymidine; urate',
+}
 negl = [-math.log10(p) for _, p, _ in terms]
 scale = plot_w * 0.78 / max(negl)
 HB = min(pitch_all * 0.56, 0.17)
@@ -209,11 +211,16 @@ for (nm, _p, dirn), y, ng in zip(terms, term_ys, negl):
             mew=0.9, zorder=5)
     ax.text(x_plot0 + 0.04, y + y_name_off, nm, ha='left', va='center', fontsize=FS,
             zorder=6, path_effects=[pe.withStroke(linewidth=2.0, foreground='white')])
+    mem = MEMBERS.get(nm)
+    if mem:
+        ax.text(x_plot0 + 0.04, y - pitch_all * 0.40, '(' + mem + ')', ha='left',
+                va='center', fontsize=FS, color='black', zorder=6,
+                path_effects=[pe.withStroke(linewidth=1.6, foreground='white')])
 
 # 横轴(x = -log10 P): 刻度朝下、数字在轴下
-axis_y = min(term_ys) - pitch_all * 0.85
+axis_y = band_bot - 0.075   # 横轴与左侧色块/色带底端对齐(视觉同线, 略低半格)
 ax.plot([x_plot0, x_plot1], [axis_y] * 2, color='k', lw=0.7)
-ax.plot([x_plot0, x_plot0], [axis_y, col_top + 0.10], color='k', lw=0.6)
+ax.plot([x_plot0, x_plot0], [axis_y, max(term_ys)], color='k', lw=0.6)
 v = 0.0
 while v <= max(negl) + 1e-9:
     xt = x_plot0 + v * scale
@@ -278,19 +285,18 @@ if DIAG:
         ax.plot([0.05, x_plot0 - 0.10], [_y, _y], color='#666666', lw=0.9,
                 ls=(0, (4, 3)), zorder=3.5)
         ax.text(0.06, _y + 0.03, '%s %s' % (_id, _lab), ha='left', va='bottom',
-                fontsize=FS, color='#666666', zorder=7,
-                path_effects=[pe.withStroke(linewidth=2.2, foreground='#F2F2F2')])
+                fontsize=FS, color='black', zorder=7,
+                path_effects=[pe.withStroke(linewidth=2.2, foreground='#FFFFFF')])
     for _c, _y, _dy, _id in [(C_UP, up_funnel_bot, 0.12, 'F1'), (C_DN, dn_funnel_top, -0.16, 'F2')]:
         ax.plot([x_band1, x_plot0 - 0.06], [_y, _y], color=_c, lw=0.9, zorder=3.6)
         ax.text((x_band1 + x_plot0 - 0.06) / 2, _y + _dy, '%s funnel-left' % _id,
                 ha='center', va='center', fontsize=FS, color=_c, zorder=7,
-                path_effects=[pe.withStroke(linewidth=2.2, foreground='#F2F2F2')])
+                path_effects=[pe.withStroke(linewidth=2.2, foreground='#FFFFFF')])
     print('[diag] ' + ' | '.join('%s@%.0f%%' % (i, (band_top - y) / band_h * 100)
                                  for i, y, _ in _diag))
 
 # ——— 保存(草图快速迭代) ———
-out = OUTDIR
-out.mkdir(parents=True, exist_ok=True)
+out = HERE / 'figure'
 out.mkdir(exist_ok=True)
 fig.savefig(out / 'figure.svg', bbox_inches='tight')
 fig.savefig(out / 'figure.png', dpi=200, bbox_inches='tight')

@@ -61,9 +61,9 @@ def _single_enrich(analysis_type, gene_fontcolor, bar_color,
 
     for idx, (term, genes) in enumerate(zip(df['Term'], df['Genes'])):
         ax.text(0.1, idx, re.sub(r'\s*\(GO:\d+\)', '', term),
-                va='center', ha='left', color='black', fontsize=FONT_SIZE)
+                va='center', ha='left', color='black', fontsize=FONT_SIZE, zorder=5)
         ax.text(0.1, idx - 0.28, f'({", ".join(genes.split(";")[:6])})',
-                va='top', ha='left', fontsize=FONT_SIZE, color=gene_fontcolor, fontstyle='italic')
+                va='top', ha='left', fontsize=FONT_SIZE, color=gene_fontcolor, fontstyle='italic', zorder=5)
 
     ax.set_xlabel('-Log10(p-value)', fontsize=FONT_SIZE)
     ax.tick_params(axis='x', labelsize=FONT_SIZE, pad=8)
@@ -89,11 +89,15 @@ def enrich_up_down(analysis_type,
                    n_term_up=8, n_term_down=8,
                    alpha=0.75,
                    up_title='', down_title='',
-                   row_h_in=None, pad_in=None):
+                   row_h_in=None, pad_in=None,
+                   p_cutoff=None, only_significant=False, sig_cutoff=0.05,
+                   gene_gap_pt=9.8):
     def _prep(file, n_term):
         df = pd.read_csv(file, sep='\t') if str(file).endswith('.txt') else pd.read_csv(file)
         df = df.copy()
         df['neg_log10_p'] = -np.log10(df['P-value'])
+        if only_significant and sig_cutoff is not None:
+            df = df[df['P-value'] < sig_cutoff]
         return df.sort_values('neg_log10_p').tail(n_term)
 
     df_up = _prep(up_file, n_term_up)
@@ -107,13 +111,21 @@ def enrich_up_down(analysis_type,
     ax_up = fig.add_subplot(gs[0])
     ax_down = fig.add_subplot(gs[1])
 
+    # 基因行与 term 行基线间隔按 pt 反算（2026-11-11）: 原固定 0.28 行，
+    # 在 row_h_in=0.264 时仅 ~5.3pt，而 8pt 文字需 >=9.6pt -> 必然贴字/叠压。
+    _row_h_pt = (row_h_in or 0.3) * 72.0
+    gene_off = max(0.28, float(gene_gap_pt) / _row_h_pt)
+    _gene_texts = {}      # id(ax) -> [(text_handle, row_index)]，布局后按真实行距重定位
+
     def _draw(ax, df, bar_color, gene_fontcolor, title='', show_xlabel=True):
         ax.barh(np.arange(len(df)), df['neg_log10_p'], color=bar_color, height=BAR_HEIGHT, alpha=alpha)
         for idx, (term, genes) in enumerate(zip(df['Term'], df['Genes'])):
             ax.text(0.1, idx, re.sub(r'\s*\(GO:\d+\)', '', term),
-                    va='center', ha='left', color='black', fontsize=FONT_SIZE)
-            ax.text(0.1, idx - 0.28, f'({", ".join(genes.split(";")[:6])})',
-                    va='top', ha='left', fontsize=FONT_SIZE, color=gene_fontcolor, fontstyle='italic')
+                    va='center', ha='left', color='black', fontsize=FONT_SIZE, zorder=5)
+            _gt = ax.text(0.1, idx - gene_off, f'({", ".join(genes.split(";")[:6])})',
+                          va='top', ha='left', fontsize=FONT_SIZE, color=gene_fontcolor,
+                          fontstyle='italic', zorder=5)
+            _gene_texts.setdefault(id(ax), []).append((_gt, idx))
         if show_xlabel:
             ax.set_xlabel('-Log10(p-value)', fontsize=FONT_SIZE)
         else:
@@ -124,17 +136,43 @@ def enrich_up_down(analysis_type,
         ax.spines[['top', 'right']].set_visible(False)
         ax.spines['bottom'].set_position(('outward', 8))
         ax.set_yticks([])
+        if p_cutoff is not None and p_cutoff < 1:
+            ax.axvline(-np.log10(p_cutoff), color='#333333', linestyle=(0, (4, 3)),
+                       linewidth=0.9, zorder=0.8)
         if title:
             ax.set_title(title, fontsize=FONT_SIZE, fontweight='normal', loc='left', pad=4)
 
     _draw(ax_up, df_up, up_color, up_fontcolor, title=up_title, show_xlabel=False)
     _draw(ax_down, df_down, down_color, down_fontcolor, title=down_title, show_xlabel=True)
 
+    # 基因注释画在 idx-0.28(条下方), 首行会低于默认 ylim 下界 -> 显式留边,
+    # 否则文本落在 axes 外(audit 判 stray / outside)
+    ax_up.set_ylim(-0.75, max(len(df_up) - 0.35, 0.5))
+    ax_down.set_ylim(-0.75, max(len(df_down) - 0.35, 0.5))
+
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     max_w = max(t.get_window_extent(renderer).width for t in list(ax_up.texts) + list(ax_down.texts))
-    fig.set_size_inches(max_w / fig.dpi + 0.5, h_up + h_down)
-    fig.tight_layout()
+    H = h_up + h_down
+    # 边距**加在画布上**而不是从行高里扣（2026-11-11）:
+    # 原实现把 bottom/top 当 fraction 从 H 里切，实测把 0.32in/行 压成 15.7pt/行，
+    # 而「term + 基因行」两行 8pt 文字需要 >=19-20pt 行距，必然叠压。
+    bottom_in, top_in = 0.58, 0.32
+    H_total = H + bottom_in + top_in
+    fig.set_size_inches(max_w / fig.dpi + 0.6, H_total)
+    fig.subplots_adjust(left=0.03, right=0.98,
+                        bottom=bottom_in / H_total,
+                        top=1 - top_in / H_total,
+                        hspace=0.18)
+
+    # 边距调整会把 axes 压矮 => 真实行距 < row_h_in，固定 gene_off 会失效(实测行距 15.7pt/需 9.6pt)。
+    # 这里按**最终**行距重设基因行 y，保证 term 与基因行基线间隔恒为 gene_gap_pt。
+    _fig_h_in = fig.get_size_inches()[1]
+    for ax, df_ax in ((ax_up, df_up), (ax_down, df_down)):
+        pitch_pt = ax.get_position().height * _fig_h_in * 72.0 / max(len(df_ax), 1)
+        off_now = max(0.28, float(gene_gap_pt) / pitch_pt) if pitch_pt > 1 else gene_off
+        for t, i0 in _gene_texts.get(id(ax), []):
+            t.set_y(i0 - off_now)
     return fig, ax_up, ax_down, df_up, df_down
 
 

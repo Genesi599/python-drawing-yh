@@ -105,6 +105,7 @@ def bubble_plot(
     y_tick_segs=None,
     x_fontsize: int = 8,
     y_fontsize: int = 8,
+    xtick_rotation: float = 90,
     grid_color: str = "#ECECEC",
     cell_w: float = 0.145,
     cell_h: float = 0.145,
@@ -112,6 +113,7 @@ def bubble_plot(
     right_in: float = 1.50,
     bottom_in: float = 2.10,
     top_in: float = 0.42,
+    colorbar: dict | None = None,
     color_legend_handles=None,
     color_legend_title: str = "",
     size_legend_label: str = "prob",
@@ -152,12 +154,20 @@ def bubble_plot(
         If *None*, plain text tick labels are used.
     x_fontsize, y_fontsize : int
         Font sizes for the respective axis labels.
+    xtick_rotation : float
+        Rotation of the x tick labels (default 90 = vertical, for long labels;
+        use 0 for short two-line labels such as ``"KEGG\nfull"``).
     grid_color : str
         Background grid line colour.
     cell_w, cell_h : float
         Cell width / height in inches.
     left_in, right_in, bottom_in, top_in : float
-        Fixed outer margins in inches.
+        Fixed outer margins in inches. When ``colorbar`` is given an extra
+        0.45 in band is reserved under the axes for it.
+    colorbar : dict, optional
+        Continuous colour scale instead of a categorical colour legend:
+        ``{"cmap": "Blues", "vmin": 0, "vmax": 3, "label": "-log10 p"}``.
+        Draws a short horizontal colour bar under the axes.
     color_legend_handles : list[Line2D] | None
         Legend handles for bubble colours.
     color_legend_title : str
@@ -180,13 +190,15 @@ def bubble_plot(
     y_idx = {r: i for i, r in enumerate(y_order)}
 
     fig_w = left_in + nC * cell_w + right_in
-    fig_h = bottom_in + nR * cell_h + top_in
+    # a continuous colour bar needs its own band under the axes
+    bottom_band = 0.55 if colorbar is not None else 0.0
+    fig_h = bottom_in + bottom_band + nR * cell_h + top_in
     fig, ax = plt.subplots(figsize=(fig_w, fig_h))
     fig.subplots_adjust(
         left=left_in / fig_w,
         right=1 - right_in / fig_w,
         top=1 - top_in / fig_h,
-        bottom=bottom_in / fig_h,
+        bottom=(bottom_in + bottom_band) / fig_h,
     )
 
     for x_cat, y_cat, size_val, color in items:
@@ -223,7 +235,7 @@ def bubble_plot(
         )
     else:
         ax.set_xticks(range(nC))
-        ax.set_xticklabels(list(x_order), rotation=90, fontsize=x_fontsize)
+        ax.set_xticklabels(list(x_order), rotation=xtick_rotation, fontsize=x_fontsize)
         ax.tick_params(axis="x", length=0)
 
     ax.set_xlim(-0.5, nC - 0.5)
@@ -278,4 +290,25 @@ def bubble_plot(
     )
     tick_artists.append(leg2)
 
+    if colorbar is not None:
+        from matplotlib.cm import ScalarMappable
+        from matplotlib.colors import Normalize
+
+        cmap_name = colorbar.get("cmap", "Blues")
+        vmin = colorbar.get("vmin")
+        vmax = colorbar.get("vmax")
+        cb_label = colorbar.get("label", "")
+        cax_w = min(0.42, max(0.16, (nC * cell_w) / fig_w))
+        cax_h = 0.12 / fig_h
+        cax = fig.add_axes([left_in / fig_w, 0.34 / fig_h, cax_w, cax_h])
+        sm = ScalarMappable(norm=Normalize(vmin=vmin, vmax=vmax), cmap=cmap_name)
+        sm.set_array([])
+        cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
+        if cb_label:
+            cb.set_label(cb_label, labelpad=2, fontsize=8)
+        cb.ax.tick_params(length=2, pad=1.5, labelsize=8)
+        cb.outline.set_linewidth(0.5)
+        tick_artists.append(cb.ax)
+
     return fig, ax, tick_artists
+

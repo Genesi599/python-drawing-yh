@@ -33,8 +33,28 @@ def cap_gene(gene: str) -> str:
 
 
 def _wrap_label(label: str, width: int = 14) -> str:
-    label = str(label).replace("_", " ")
-    return "\n".join(textwrap.wrap(label, width)) or label
+    s = (label or "").strip()
+    if len(s) <= width:
+        return s
+    chunks, buf = [], ""
+    for word in s.split(" "):
+        candidate = (buf + " " + word).strip()
+        if len(candidate) <= width:
+            buf = candidate
+        else:
+            if buf:
+                chunks.append(buf)
+            buf = word
+    if buf:
+        chunks.append(buf)
+    return "\n".join(chunks)
+
+
+# term 排版几何常量(被 _build_enrichment_layout / _lay_terms_from / _render_updown 共享)
+_TERM_H = 1.20
+_GENE_H = 0.70
+_TERM_GAP = 0.50
+_LBL_LINE_H = 0.78
 
 
 def _resolve_values(values, columns=None, row_labels=None):
@@ -192,7 +212,7 @@ def _build_enrichment_layout(
     gene_formatter: Callable[[str], str],
     gene_wrap: int,
 ):
-    head_h, sub_h, term_h, gene_h, term_gap, gap = 1.05, 0.78, 1.20, 0.70, 0.50, 0.60
+    head_h, sub_h, term_h, gene_h, term_gap, gap = 1.05, 0.78, _TERM_H, _GENE_H, _TERM_GAP, 0.60
     layout, slot = [], 0.0
     for block in right_blocks:
         header_y = slot
@@ -270,7 +290,7 @@ def _lay_terms_from(terms_raw, start_y, *, max_genes_per_term, gene_formatter,
         lbl = f"{t.get('term', '')} ({db})" if db else str(t.get("term", ""))
         lbl_lines = textwrap.wrap(lbl, term_wrap) or [lbl]
         term_y = slot
-        slot += term_h + (len(lbl_lines) - 1) * lbl_line_h
+        slot += _TERM_H + (len(lbl_lines) - 1) * _LBL_LINE_H
         genes = [str(x) for x in t.get("genes", []) if str(x)]
         shown = genes[:max_genes_per_term]
         extra = len(genes) - len(shown)
@@ -278,8 +298,8 @@ def _lay_terms_from(terms_raw, start_y, *, max_genes_per_term, gene_formatter,
         glines = []
         for line in (textwrap.wrap(gtext, gene_wrap) or [""]):
             if line.strip():
-                glines.append((slot, line)); slot += gene_h
-        slot += term_gap
+                glines.append((slot, line)); slot += _GENE_H
+        slot += _TERM_GAP
         items.append(dict(term_y=term_y, lbl_lines=lbl_lines, glines=glines, t=t))
     return items, slot
 
@@ -287,7 +307,7 @@ def _lay_terms_from(terms_raw, start_y, *, max_genes_per_term, gene_formatter,
 def _build_updown_layout(right_blocks, *, max_genes_per_term, gene_formatter,
                          gene_wrap, term_wrap):
     """每个 block 的 up / down 两组并排放(左 up / 右 down),块高 = head + max(up,down)。"""
-    head_h, sub_h, gap = 1.05, 0.78, 0.55
+    head_h, sub_h, gap = 1.05, 0.78, _TERM_GAP + 0.10
     layout, slot = [], 0.0
     for block in right_blocks:
         header_y = slot
@@ -325,26 +345,31 @@ def _render_updown(ax_up, ax_down, layout, total_slots, max_nlp, *, fs, no_terms
         ax_up.axhline(block["header_y"] - 0.6, color="#cccccc", lw=0.5, zorder=1)
         ax_down.axhline(block["header_y"] - 0.6, color="#cccccc", lw=0.5, zorder=1)
         ax_up.text(0, block["header_y"], str(block["label"]), va="center", ha="left",
-                   fontsize=fs["head"], fontweight="bold",
-                   color=darken(block["color"], 0.62), zorder=5, clip_on=False)
+                   fontsize=fs["head"], fontweight=fs["weight"],
+                   color=fs["tc"] or darken(block["color"], 0.62), zorder=5, clip_on=False)
         if block["note_y"] is not None:
             ax_up.text(xt, block["note_y"], no_terms_label, va="center", ha="left",
                        fontsize=fs["note"], color="#999999", fontstyle="italic")
-        for k, side in enumerate(block["sides"]):
-            ax = ax_up if k == 0 else ax_down
+        for side in block["sides"]:
+            # 按方向标签判列(Up→左 / Down→右),不按 groups 顺序索引:
+            # 某亚型 Up 无 term 时 groups 里只剩 Down,按索引会把 Down 补位到左列
+            is_up = "up" in str(side["dlabel"]).lower()
+            ax = ax_up if is_up else ax_down
             ax.text(xt, side["sub_y"], side["dlabel"], va="center", ha="left",
-                    fontsize=fs["sub"], fontweight="bold",
-                    color=darken(side["dcolor"], 0.7), clip_on=False)
+                    fontsize=fs["sub"], fontweight=fs["weight"],
+                    color=fs["tc"] or darken(side["dcolor"], 0.7), clip_on=False)
             for it in side["items"]:
                 nlp = float(it["t"].get("nlp", 0.0))
                 ax.barh(it["term_y"], nlp, height=0.60, color=side["dcolor"],
                         alpha=0.28, edgecolor="none")
                 for li, line in enumerate(it["lbl_lines"]):
-                    ax.text(xt, it["term_y"] + li * lbl_line_h, line, va="center", ha="left",
-                            fontsize=fs["term"], color="black", fontweight="bold", clip_on=False)
+                    ax.text(xt, it["term_y"] + li * _LBL_LINE_H, line, va="center", ha="left",
+                            fontsize=fs["term"], color=fs["tc"] or "black",
+                            fontweight=fs["weight"], clip_on=False)
                 for gy, line in it["glines"]:
-                    ax.text(xt, gy, line, va="center", ha="left", fontsize=fs["gene"],
-                            color=darken(side["dcolor"]), fontstyle="italic", clip_on=False)
+                    ax.text(xt, gy, line, va="center", ha="left",
+                            fontsize=fs["gene"], color=fs["tc"] or darken(side["dcolor"]),
+                            fontstyle="italic", clip_on=False)
 
 
 def _render_enrich_column(ax, layout, total_slots, max_nlp, *, fs,
@@ -356,15 +381,15 @@ def _render_enrich_column(ax, layout, total_slots, max_nlp, *, fs,
     for block in layout:
         ax.axhline(block["header_y"] - 0.6, color="#cccccc", lw=0.5, zorder=1)
         ax.text(0, block["header_y"], str(block["label"]),
-                va="center", ha="left", fontsize=fs["head"], fontweight="bold",
-                color=darken(block["color"], 0.62), zorder=5, clip_on=False)
+                va="center", ha="left", fontsize=fs["head"], fontweight=fs["weight"],
+                color=fs["tc"] or darken(block["color"], 0.62), zorder=5, clip_on=False)
         if block["note_y"] is not None:
             ax.text(xt, block["note_y"], no_terms_label, va="center", ha="left",
                     fontsize=fs["note"], color="#999999", fontstyle="italic")
         for group in block["glayout"]:
             ax.text(xt, group["sub_y"], group["dlabel"],
-                    va="center", ha="left", fontsize=fs["sub"], fontweight="bold",
-                    color=darken(group["dcolor"], 0.7), clip_on=False)
+                    va="center", ha="left", fontsize=fs["sub"], fontweight=fs["weight"],
+                    color=fs["tc"] or darken(group["dcolor"], 0.7), clip_on=False)
             for item in group["items"]:
                 term = item["t"]
                 y = item["term_y"]
@@ -374,10 +399,11 @@ def _render_enrich_column(ax, layout, total_slots, max_nlp, *, fs,
                 db = str(term.get("db", "")).strip()
                 label = f"{term.get('term', '')} ({db})" if db else str(term.get("term", ""))
                 ax.text(xt, y, label, va="center", ha="left",
-                        fontsize=fs["term"], color="black", fontweight="bold", clip_on=False)
+                        fontsize=fs["term"], color=fs["tc"] or "black",
+                        fontweight=fs["weight"], clip_on=False)
                 for gy, line in item["glines"]:
                     ax.text(xt, gy, line, va="center", ha="left",
-                            fontsize=fs["gene"], color=darken(group["dcolor"]),
+                            fontsize=fs["gene"], color=fs["tc"] or darken(group["dcolor"]),
                             fontstyle="italic", clip_on=False)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(left=False, labelleft=False, labelsize=fs["btick"])
@@ -418,8 +444,11 @@ def plot_oydeg_heatmap_enrichment(
     enrich_updown_cols: bool = False,
     updown_gap: float = 0.012,
     updown_term_wrap: int = 30,
+    heat_right: float = 0.19,
     xtick_rotation: float = 45,
     block_label_wrap: int = 14,
+    text_color: str | None = None,
+    font_weight: str = "bold",
 ):
     """Draw an OY-DEG heatmap with labeled genes and enrichment blocks.
 
@@ -481,6 +510,10 @@ def plot_oydeg_heatmap_enrichment(
     }
     if font_sizes:
         fs.update(font_sizes)
+    # 文字样式开关(2026-11-12): 默认 None/"bold" = 视网膜旧版观感;
+    # 传 text_color="#000000" + font_weight="normal" 落"全黑文字、常规字重"规矩。
+    fs["tc"] = text_color
+    fs["weight"] = font_weight
 
     if figsize is None:
         label_h = max(len(label_genes), 1) * slot_height * 0.72
@@ -496,14 +529,14 @@ def plot_oydeg_heatmap_enrichment(
     _text_frac = _max_blk_chars * (fs["block"] * 0.62 / 72) / figsize[0]
     left_m = 0.06
     for _ in range(3):   # label 偏移∝ax_w, 迭代收敛
-        _ax_w = min(0.13, 0.19 - left_m)
+        _ax_w = min(0.13, heat_right - left_m)
         left_m = max(0.06, 0.269 * _ax_w + _text_frac + 0.015)
-    ax_heat = fig.add_axes([left_m, 0.055, 0.19 - left_m, 0.90])
-    ax_labels = fig.add_axes([0.19, 0.055, 0.18, 0.90])
+    ax_heat = fig.add_axes([left_m, 0.055, heat_right - left_m, 0.90])
+    ax_labels = fig.add_axes([heat_right, 0.055, 0.18, 0.90])
     dot_x0 = 0.25
     name_x = dot_x0 + ncol * dot_dx + 0.02
     max_gene_chars = max((len(gene_formatter(g)) for g in label_genes), default=6)
-    bar_x0 = 0.19 + name_x * 0.18 + max_gene_chars * (fs["label"] * 0.62 / 72) / figsize[0] + 0.015
+    bar_x0 = heat_right + name_x * 0.18 + max_gene_chars * (fs["label"] * 0.62 / 72) / figsize[0] + 0.015
     bar_x0 = min(max(bar_x0, 0.36), 0.62)
     enrich_region = max(0.985 - bar_x0, 0.13)
     if enrich_updown_cols:
@@ -522,8 +555,8 @@ def plot_oydeg_heatmap_enrichment(
             for i in range(enrich_ncols)
         ]
     ax_enrich = ax_enrich_list[0]
-    # 色条竖排(标签在右侧): 短高 0.08in、宽 0.028 画布分数, 底部抬高避开 xtick
-    # 底部边距自适应: 90° 竖排 xtick 最长文字会向下伸出, 固定 y 布局会被压出画布
+    # 色条: 横向迷你(短高 0.06in / 长 1.4in), 锚在热图正下方右下角
+    # 放在 cbar_location='below_heat' 时图可读性最佳(标签上贴、避开 xtick 90° 垂出)
     _max_xt_chars = max((len(_display(c, display_labels)) for c in cols), default=4)
     _bot_frac = ((fs["xtick"] * 0.62 / 72) * (_max_xt_chars if xtick_rotation in (90,) else 1)
                  / figsize[1]) + 0.045
@@ -533,7 +566,15 @@ def plot_oydeg_heatmap_enrichment(
         for _ax in [ax_heat, ax_labels, *ax_enrich_list]:
             _p = _ax.get_position()
             _ax.set_position([_p.x0, _bot_frac, _p.width, _h])
-    cax = fig.add_axes([0.205, min(0.075, _bot_frac * 0.5 + 0.02), 0.028, 0.055])
+    # 横向迷你色条(短): 左上角锚在热图右下角(heat_right, _bot_frac)的右下偏移一点
+    # 宽度 0.06(约 0.6in 物理宽)、高 0.012
+    # x = 热图右缘 + 0.012(右偏), 色条顶 = _bot_frac - 0.008(下偏);
+    # 该位置在基因名列(ax_labels, 无 xtick)正下方空白区, 不与任何面板元素重叠
+    cbar_w = 0.06
+    cbar_h = 0.012
+    cax = fig.add_axes([heat_right + 0.012,
+                        _bot_frac - cbar_h - 0.008,
+                        cbar_w, cbar_h])
 
     ax_heat.imshow(mat_disp, aspect="auto", cmap=cmap_obj, norm=norm,
                    extent=[0, ncol, n_disp, 0], interpolation="nearest")
@@ -543,7 +584,7 @@ def plot_oydeg_heatmap_enrichment(
                             ha="right" if xtick_rotation in (0, 45) else "center",
                             fontsize=fs["xtick"])
     for tick, col in zip(ax_heat.get_xticklabels(), cols):
-        tick.set_color(darken(column_colors.get(col, "#000000"), 0.62))
+        tick.set_color(fs["tc"] or darken(column_colors.get(col, "#000000"), 0.62))
     ax_heat.set_yticks([])
     for i in range(1, ncol):
         ax_heat.axvline(i, color="#ffffff", lw=0.4, zorder=3)
@@ -580,22 +621,26 @@ def plot_oydeg_heatmap_enrichment(
                          alpha=0.85, clip_on=False, zorder=4, solid_capstyle="round",
                          solid_joinstyle="round")
         # 挂 fig.text: 块标签物理位置在 ax_heat 坐标区外(左侧), 挂 ax.texts 会被 stray 检查误报
-        _fx = left_m + label_x / ncol * (0.19 - left_m)
+        _fx = left_m + label_x / ncol * (heat_right - left_m)
         _fy = 0.055 + (1 - y / n_disp) * 0.90
         fig.text(_fx, _fy, label, va="center", ha="right", fontsize=fs["block"],
-                 fontweight="bold", color=bc, linespacing=0.9)
+                 fontweight=fs["weight"], color=fs["tc"] or bc, linespacing=0.9)
     ax_heat.set_xlim(0, ncol)
     ax_heat.set_ylim(n_disp, 0)
     if heatmap_title:
-        ax_heat.set_title(heatmap_title, loc="left", fontsize=fs["title"])
+        ax_heat.set_title(heatmap_title, loc="left", fontsize=fs["title"], pad=8)
 
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap_obj)
     sm.set_array([])
-    # 标签放色条右侧: 底部空间随图高变化, 短图时 xlabel 会垂出画布(门禁 outside)
-    cax_h = 0.010 * figsize[1] / 8.0          # 保持 ~0.08in 物理高
-    cb = fig.colorbar(sm, cax=cax, orientation="vertical", aspect=8)
-    cb.set_label(colorbar_label, fontsize=fs["cbar"])
-    cb.ax.tick_params(labelsize=fs["ctick"])
+    # 横向色条: 标签贴在色条下方居中(避免与 xlabel 撞), ticks 在色条上方
+    cb = fig.colorbar(sm, cax=cax, orientation="horizontal", aspect=8)
+    cb.set_label(colorbar_label, fontsize=fs["cbar"], labelpad=2, loc="center")
+    # label 横排在色条下方(色条下方空间足够)
+    cb.ax.xaxis.set_label_position("bottom")
+    cb.ax.tick_params(labelsize=fs["ctick"], direction="out", length=2)
+    # label 真正居中在色条下方(默认 vertical label 会偏左,需手动 ha='center')
+    cb.ax.xaxis.get_label().set_horizontalalignment("center")
+    cb.ax.xaxis.get_label().set_verticalalignment("top")
 
     ax_labels.set_xlim(0, 1)
     ax_labels.set_ylim(n_disp, 0)
@@ -632,7 +677,7 @@ def plot_oydeg_heatmap_enrichment(
         style = _label_style(gene_label_styles, gene, gene_label)
         text_kw = dict(
             va="center", ha="left", fontsize=fs["label"],
-            color="#222222", clip_on=False,
+            color=fs["tc"] or "#222222", clip_on=False,
         )
         text_kw.update(style)
         ax_labels.text(name_x, ly, gene_label, **text_kw)

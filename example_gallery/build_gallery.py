@@ -24,11 +24,21 @@ from matplotlib.patches import Ellipse
 import drawing_yh
 from drawing_yh import (
     OKABE_ITO,
+    box_strip,
+    bubble_plot,
+    grouped_hbar,
+    grouped_stack_bar,
+    hist_panel,
     marker_dotplot,
     parallel_centroid_guides,
+    pca_score_plot,
+    pca_iqr_outlier_screen,
+    missingness_matrix,
+    da_dot_summary,
     report,
     render_mean_dumbbell,
     save_fig,
+    threshold_scatter,
     venn_diagram,
 )
 from drawing_yh.chord import chord_diagram, lr_role_chord_panel
@@ -113,25 +123,23 @@ def _add_group_ellipse(ax, points: np.ndarray, *, color: str, scale: float = 2.0
 
 def generate_box_plot() -> Path:
     rng = np.random.default_rng(3)
-    vals = [
-        rng.normal(2.2, 0.35, 28),
-        rng.normal(2.9, 0.42, 28),
-        rng.normal(3.4, 0.38, 28),
-    ]
+    vals = {
+        "Young": rng.normal(2.2, 0.35, 28),
+        "Middle": rng.normal(2.9, 0.42, 28),
+        "Old": rng.normal(3.4, 0.38, 28),
+    }
+    colors = {"Young": OKABE_ITO[2], "Middle": OKABE_ITO[0], "Old": OKABE_ITO[1]}
     out = GEN / "box_plot.png"
-    fig, ax = plt.subplots(figsize=(3.35, 2.3))
-    bp = ax.boxplot(vals, patch_artist=True, widths=0.55, showfliers=False)
-    for patch, color in zip(bp["boxes"], [OKABE_ITO[0], OKABE_ITO[2], OKABE_ITO[5]]):
-        patch.set(facecolor=color, alpha=0.65, edgecolor="#333333", linewidth=0.8)
-    for key in ("whiskers", "caps", "medians"):
-        for line in bp[key]:
-            line.set(color="#333333", linewidth=0.8)
-    jitter_x = np.repeat(np.arange(1, 4), 28) + rng.normal(0, 0.045, 84)
-    ax.scatter(jitter_x, np.concatenate(vals), s=8, c="#222222", alpha=0.45, linewidths=0)
-    ax.set_xticklabels(["Young", "Middle", "Old"])
-    ax.set_ylabel("Score")
-    ax.set_title("Group distribution")
-    _style_axes(ax)
+    fig, ax = box_strip(
+        vals,
+        labels=list(vals),
+        colors={**colors, **{f"{k}": v for k, v in colors.items()}},
+        figsize=(3.35, 2.3),
+        ylabel="Score",
+        title="Group distribution",
+        point_size=8,
+        box_alpha=0.65,
+    )
     fig.tight_layout()
     fig.savefig(out, dpi=220)
     plt.close(fig)
@@ -244,20 +252,95 @@ def generate_heatmap_tile() -> Path:
 def generate_pca_plot() -> Path:
     rng = np.random.default_rng(17)
     centers = np.array([[-1.4, -0.2], [0.7, 0.9], [1.4, -0.65]])
-    out = GEN / "pca_score.png"
-    fig, ax = plt.subplots(figsize=(3.35, 2.35))
-    for label, center, color in zip(["Young", "Middle", "Old"], centers, [OKABE_ITO[2], OKABE_ITO[0], OKABE_ITO[1]]):
+    colors = {"Young": OKABE_ITO[2], "Middle": OKABE_ITO[0], "Old": OKABE_ITO[1]}
+    rows = []
+    for label, center in zip(["Young", "Middle", "Old"], centers):
         pts = center + rng.normal(0, 0.27, (14, 2))
-        _add_group_ellipse(ax, pts, color=color)
-        ax.scatter(pts[:, 0], pts[:, 1], s=22, color=color, alpha=0.82, label=label, edgecolor="white", linewidth=0.4, zorder=2)
-    ax.set_xlabel("PC1 (38%)")
-    ax.set_ylabel("PC2 (17%)")
-    ax.set_title("PCA score plot")
-    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.18))
-    _style_axes(ax)
-    fig.subplots_adjust(bottom=0.30)
+        for pc1, pc2 in pts:
+            rows.append({"PC1": pc1, "PC2": pc2, "Group": label})
+    df = pd.DataFrame(rows)
+
+    out = GEN / "pca_score.png"
+    fig, ax = pca_score_plot(
+        df, colors=colors, group_order=["Young", "Middle", "Old"],
+        x_var=38.0, y_var=17.0, title="PCA score plot",
+        point_size=22, figsize=(3.35, 2.55),
+        legend_kwargs={"ncol": 3},
+    )
+    fig.tight_layout()
     fig.savefig(out, dpi=220)
     plt.close(fig)
+    return out
+
+
+def generate_da_dot_summary() -> Path:
+    import numpy as np
+    rng = np.random.default_rng(3)
+    groups = ["Lipid", "Amino Acid", "Carbohydrate", "Nucleotide"]
+    rows = []
+    for g in groups:
+        for i in range(6):
+            n = int(rng.integers(8, 26))
+            nsig = int(rng.integers(2, max(3, n // 2)))
+            nup = int(rng.integers(0, nsig + 1))
+            rows.append({
+                "sub": f"{g} sub-pathway {i+1}",
+                "super": g,
+                "n": n,
+                "nsig": nsig,
+                "mean_absr": float(rng.uniform(0.12, 0.38)),
+                "DA": (2 * nup - nsig) / n,
+            })
+    data = pd.DataFrame(rows)
+    out = GEN / "da_dot_summary.png"
+    fig, _ = da_dot_summary(
+        data, sub_col="sub", super_col="super",
+        super_colors={"Lipid": "#BDBDBD", "Amino Acid": "#4F9E9E",
+                      "Carbohydrate": "#9EC5E8", "Nucleotide": "#D26A3E"},
+        title="DA dot summary (demo)", out_path=None,
+    )
+    save_fig(fig, out, also=(), save_description="DA dot summary: colour = DA score, size = mean |effect|, right = k/n.")
+    import matplotlib.pyplot as plt
+    plt.close(fig)
+    return out
+
+
+def generate_missingness_matrix() -> Path:
+    rng = np.random.default_rng(7)
+    n_feat, n_samp = 160, 24
+    before = rng.random((n_feat, n_samp)) > rng.uniform(0.02, 0.45, size=(n_feat, 1))
+    keep = np.arange(n_feat)[:120]
+    after = before[keep]
+    cols = [f"S{i+1:02d}" for i in range(n_samp)]
+    out = GEN / "missingness_matrix.png"
+    fig, axes = missingness_matrix(
+        pd.DataFrame(before, columns=cols), pd.DataFrame(after, columns=cols),
+        mode="POS", title_fmt="{n} features with missing",
+    )
+    save_fig(fig, out, also=(), save_description="QC missing-value matrix before/after filtering.")
+    return out
+
+
+def generate_pca_iqr_outlier_screen() -> Path:
+    rng = np.random.default_rng(11)
+    groups = ["Group A", "Group B"]
+    rows = []
+    for g in groups:
+        for _ in range(28):
+            rows.append({"PC1": rng.normal(0, 5), "PC2": rng.normal(0, 4), "Group": g})
+    for i in range(4):
+        rows.append({"PC1": rng.normal(-42, 3), "PC2": rng.normal(0, 6), "Group": "Group A"})
+    coords = pd.DataFrame(rows)
+    coords["flagged"] = coords["PC1"] < -25
+    coords["label"] = [f"S{i:02d}" if f else "" for i, f in enumerate(coords["flagged"])]
+    offsets = {f"S{i:02d}": ((7, 7, "left", "bottom") if i % 2 else (7, -9, "left", "top"))
+               for i in range(len(coords))}
+    out = GEN / "pca_iqr_outlier_screen.png"
+    fig, ax = pca_iqr_outlier_screen(
+        coords, group_col="Group", flag_col="flagged", label_col="label",
+        label_offsets=offsets, iqr_k=2.0, title="PCA 2xIQR outlier screen",
+    )
+    save_fig(fig, out, also=(), save_description="PCA score plot with per-group 2xIQR boxes and flagged samples.")
     return out
 
 
@@ -277,36 +360,115 @@ def generate_pca_centroid_guides() -> Path:
     df = pd.DataFrame(rows)
 
     out = GEN / "pca_centroid_guides.png"
-    fig, ax = plt.subplots(figsize=(3.35, 2.35))
-    parallel_centroid_guides(
-        ax,
-        df,
-        color_map=colors,
-        group_order=["Young", "Middle", "Old"],
-        linewidth=0.9,
-        alpha=0.7,
-        zorder=1,
+    fig, ax = pca_score_plot(
+        df, colors=colors, group_order=["Young", "Middle", "Old"],
+        x_var=41.0, y_var=16.0, title="PCA centroid guides",
+        point_size=22, figsize=(3.35, 2.55), guides=True,
+        guide_kwargs={"linewidth": 0.9, "alpha": 0.7},
+        legend_kwargs={"ncol": 3},
     )
-    for label in ["Young", "Middle", "Old"]:
-        sub = df[df["Group"] == label]
-        _add_group_ellipse(ax, sub[["PC1", "PC2"]].to_numpy(), color=colors[label])
-        ax.scatter(
-            sub["PC1"],
-            sub["PC2"],
-            s=22,
-            color=colors[label],
-            alpha=0.82,
-            label=label,
-            edgecolor="white",
-            linewidth=0.4,
-            zorder=2,
-        )
-    ax.set_xlabel("PC1 (41%)")
-    ax.set_ylabel("PC2 (16%)")
-    ax.set_title("PCA centroid guides")
-    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.18))
-    _style_axes(ax)
-    fig.subplots_adjust(bottom=0.30)
+    fig.tight_layout()
+    fig.savefig(out, dpi=220)
+    plt.close(fig)
+    return out
+
+
+def generate_grouped_stack_bar() -> Path:
+    cats = ["POS", "NEG", "MERGED"]
+    values = {("full", "up"): [202, 164, 366], ("full", "down"): [108, 150, 258],
+              ("robust", "up"): [75, 61, 136], ("robust", "down"): [53, 68, 121]}
+    out = GEN / "grouped_stack_bar.png"
+    fig, ax = grouped_stack_bar(
+        cats, ["full", "robust"], stacks=["up", "down"], values=values,
+        colors={"up": "#C0392B", "down": "#2E86AB"},
+        hatches={"robust": "///"},
+        xtick_labels=["POS", "NEG", "Merged\n(compounds)"],
+        ylabel="# differential metabolites", title="Differential metabolite counts",
+        figsize=(3.9, 3.0),
+    )
+    fig.savefig(out, dpi=220)
+    plt.close(fig)
+    return out
+
+
+def generate_grouped_hbar() -> Path:
+    classes = ["Phenylpropanoids and polyketides", "Organic acids and derivatives",
+               "Lipids and lipid-like molecules", "Organoheterocyclic compounds",
+               "Nucleosides, nucleotides, and analogues"]
+    out = GEN / "grouped_hbar.png"
+    fig, ax = grouped_hbar(
+        classes,
+        [{"name": "full (n=624)", "values": [2.35, 1.62, 1.41, 1.30, 1.05],
+          "color": "#4C72B0", "highlight_label": "full, q<0.05"},
+         {"name": "robust (n=257)", "values": [1.38, 1.20, 1.12, 1.05, 0.98],
+          "color": "#DCDCDC", "edgecolor": "#8A8A8A", "linewidth": 0.4}],
+        highlight=[True, False, False, False, False],
+        highlight_color="#B2182B",
+        annotations=["q = 0.025", "", "", "", ""],
+        xlabel="fold enrichment (observed / expected)",
+        title="Chemical class enrichment (ClassI)",
+        figsize=(4.95, 3.1), left_margin=0.525,
+    )
+    fig.savefig(out, dpi=220)
+    plt.close(fig)
+    return out
+
+
+def generate_hist_panel() -> Path:
+    rng = np.random.default_rng(11)
+    cv = np.clip(rng.normal(18, 6, 1700), 1, 60)
+    out = GEN / "hist_panel.png"
+    fig, ax = hist_panel(
+        cv, bins=40, color="#4C72B0", xlabel="QC CV (%)", ylabel="# features",
+        vline=30, vline_label="30%", panel_note="n = 1,783 features",
+        figsize=(3.6, 3.0),
+    )
+    fig.savefig(out, dpi=220)
+    plt.close(fig)
+    return out
+
+
+def generate_bubble_colorbar() -> Path:
+    families = ["Tryptophan metabolism", "Histidine metabolism",
+                "Nicotinate and nicotinamide", "D-Amino acid metabolism",
+                "BCAA degradation"]
+    columns = ["KEGG\nfull", "SMPDB\nfull", "KEGG\nrobust", "SMPDB\nrobust"]
+    rng = np.random.default_rng(23)
+    cmap = plt.get_cmap("Blues")
+    items = []
+    for i, fam in enumerate(families):
+        for j, col in enumerate(columns):
+            hits = rng.integers(1, 9)
+            negp = rng.uniform(0.3, 1.6)
+            colour = cmap(0.12 + 0.88 * negp / 1.7)
+            items.append((col, fam, hits, colour))
+    out = GEN / "bubble_colorbar.png"
+    fig, ax, _ = bubble_plot(
+        items, columns, families, size_max=10,
+        title="Pathway ORA (nominal)", cell_w=0.28, cell_h=0.30,
+        left_in=1.55, right_in=1.35, bottom_in=0.95, top_in=0.42,
+        xtick_rotation=0, size_legend_label="hits",
+        colorbar={"cmap": "Blues", "vmin": 0.2, "vmax": 1.7, "label": "-log10 p"},
+    )
+    fig.savefig(out, dpi=220)
+    plt.close(fig)
+    return out
+
+
+def generate_threshold_scatter() -> Path:
+    rng = np.random.default_rng(21)
+    n = 1200
+    log2fc = rng.normal(0, 0.16, n)
+    vip = np.abs(rng.normal(0.7, 0.35, n))
+    sig = (np.abs(log2fc) > np.log2(1.2)) & (rng.random(n) < 0.35)
+    out = GEN / "threshold_scatter.png"
+    fig, ax = threshold_scatter(
+        log2fc, vip, highlight=sig, vlines=[0.0], hlines=[1.0],
+        xlabel="log2 fold change (FH / NC)", ylabel="PLS-DA VIP",
+        title="Effect size vs VIP",
+        legend_labels=("not significant", "FDR<0.05 & |FC|>=1.2"),
+        figsize=(3.35, 2.7),
+    )
     fig.savefig(out, dpi=220)
     plt.close(fig)
     return out
@@ -679,6 +841,30 @@ def generate_volcano_gene_rails() -> Path:
     return out
 
 
+def generate_enrichment_updown() -> Path:
+    """Up/down enrichment bars — 代谢物通路富集（随龄升高 / 降低两栏）。"""
+    from drawing_yh.bar import enrich_up_down
+    data = Path(__file__).resolve().parents[1] / "drawing_yh" / "bar" / "enrichment_bar" / "data"
+    out = GEN / "enrichment_updown.png"
+    fig, ax_up, ax_down, df_up, df_down = enrich_up_down(
+        "KEGG",
+        up_file=data / "example_enrich_up.csv",
+        down_file=data / "example_enrich_down.csv",
+        up_color="red", down_color="blue", alpha=0.1,
+        n_term_up=min(6, 6), n_term_down=min(6, 6),
+        up_title="Pathways enriched in metabolites up with age",
+        down_title="Pathways enriched in metabolites down with age",
+    )
+    xmax = max(ax_up.get_xlim()[1], ax_down.get_xlim()[1])
+    ax_up.set_xlim(0, xmax)
+    ax_down.set_xlim(0, xmax)
+    save_fig(fig, out, also=(),
+             save_description="Metabolite pathway enrichment, up- vs down-with-age panels "
+                              "(x = -log10 p, term + hit molecules annotated in-bar).")
+    plt.close(fig)
+    return out
+
+
 def generate_all() -> dict[str, Path]:
     GEN.mkdir(parents=True, exist_ok=True)
     return {
@@ -689,7 +875,16 @@ def generate_all() -> dict[str, Path]:
         "rank_plot": generate_rank_plot(),
         "heatmap_tile": generate_heatmap_tile(),
         "pca_score": generate_pca_plot(),
+    "pca_iqr_outlier_screen": generate_pca_iqr_outlier_screen(),
+    "missingness_matrix": generate_missingness_matrix(),
+    "da_dot_summary": generate_da_dot_summary(),
         "pca_centroid_guides": generate_pca_centroid_guides(),
+        "grouped_stack_bar": generate_grouped_stack_bar(),
+        "grouped_hbar": generate_grouped_hbar(),
+        "enrichment_updown": generate_enrichment_updown(),
+        "hist_panel": generate_hist_panel(),
+        "bubble_colorbar": generate_bubble_colorbar(),
+        "threshold_scatter": generate_threshold_scatter(),
         "marker_dotplot": generate_marker_dotplot(),
         "feature_plot": generate_feature_plot(),
         "heatmap_row_bars": generate_heatmap_row_bars(),
@@ -708,11 +903,17 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("bar-horizontal", "Quantitative", "Bar", "Horizontal bar", p / "bar/horizontal/fig.png", p / "bar/horizontal/main.py", "排序比较、top-N 指标、富集结果横向展示。", "适合标签较长的类别。", ("bar", "ranking")),
         Example("bar-circular", "Quantitative", "Bar", "Circular bar", p / "bar/circle/test.png", p / "bar/circle/main.py", "周期性或环形排列的类别值。", "视觉更强，适合少量类别。", ("bar", "radial")),
         Example("bar-enrichment", "Quantitative", "Bar", "Enrichment bar", p / "bar/enrichment_bar/figure/My_GO_KEGG_combo.png", p / "bar/enrichment_bar/enrichment_bar.py", "GO / KEGG / Reactome 富集结果。", "通常用 -log10(FDR) 或 enrichment score 排序。", ("bar", "enrichment")),
+        Example("bar-enrichment-updown", "Quantitative", "Bar", "Up/down enrichment bars", generated["enrichment_updown"], p / "bar/enrichment_bar/enrichment_bar.py", "同一套富集结果按方向分上下两栏（如随龄升高 / 降低的代谢物通路），条内标 term 与命中分子。", "输入 up / down 两个表（含 Term、P-value、Genes 列）；横轴 -log10(p)；两栏 x 轴需调用方对齐（ax.set_xlim 同值）；字号 8 pt 由包内常量提供。", ("bar", "enrichment", "up-down", "pathway")),
         Example("bar-waterfall", "Quantitative", "Bar", "Waterfall", p / "bar/waterfall/waterfall.png", p / "bar/waterfall/waterfall.py", "按方向和幅度排序的连续变化。", "适合展示个体、基因或通路的正负变化。", ("bar", "waterfall")),
-        Example("box-plot", "Quantitative", "Distribution", "Box plot", generated["box_plot"], OUT / "build_gallery.py", "组间分布与离散程度。", "可叠加散点显示样本量。", ("box", "distribution")),
+        Example("bar-grouped-stacked", "Quantitative", "Bar", "Grouped + stacked bar", generated["grouped_stack_bar"], p / "bar/__init__.py", "按类别分组（如 POS / NEG）、组内并排两种集合、每种集合再按方向堆叠的计数图。", "full = 实心、robust = 斜纹；柱顶自动标总数与 up/down 拆分，不用手写 text。", ("bar", "stacked", "count")),
+        Example("bar-grouped-horizontal", "Quantitative", "Bar", "Grouped horizontal bar", generated["grouped_hbar"], p / "bar/__init__.py", "富集 fold、指标对比等横向分组条，可高亮唯一显著项。", "highlight 掩码把显著条改色并加图例；流式注释 q 值写在条尾。", ("bar", "enrichment", "horizontal")),
+        Example("box-plot", "Quantitative", "Distribution", "Box plot + sample points", generated["box_plot"], p / "box_plot/__init__.py", "组间分布与离散程度，叠加每个观测。", "箱体在中层、散点在下层，箱不被点遮挡；同一函数也支持「一样本一箱」的 profile 布局（xticks_hidden=True）。", ("box", "distribution")),
+        Example("hist-distribution", "Quantitative", "Distribution", "Histogram", generated["hist_panel"], p / "histogram/__init__.py", "单变量分布（QC CV、检出率、feature 计数等）。", "可选阈值参考线与图内注记；hist_grid 并列多面板共享样式。", ("histogram", "distribution", "qc")),
         Example("violin-plot", "Quantitative", "Distribution", "Violin plot", p / "violin_plot/violin.png", p / "violin_plot/violin_function.py", "连续变量的密度分布。", "比 box plot 更突出分布形状。", ("violin", "distribution")),
         Example("scatter-linear", "Quantitative", "Scatter", "Scatter + linear fit", generated["scatter_linear_fit"], OUT / "build_gallery.py", "年龄相关、相关性、回归趋势。", "点表示样本，线表示拟合趋势。", ("scatter", "correlation")),
+        Example("scatter-threshold", "Quantitative", "Scatter", "Scatter + threshold highlight", generated["threshold_scatter"], p / "scatter/threshold_scatter.py", "效应量 × 重要性（如 log2FC × PLS-DA VIP）、任意双连续分数 + 阈值规则。", "highlight 掩码决定强调点，vlines/hlines 画阈值虚线；y 轴不是 -log10 p 时用它（火山图仍用 volcano 模板）。", ("scatter", "threshold", "effect")),
         Example("bubble-plot", "Quantitative", "Scatter", "Bubble plot", generated["bubble_plot"], OUT / "build_gallery.py", "二维类别矩阵 + 第三变量大小。", "颜色和气泡大小可同时编码。", ("bubble", "matrix")),
+        Example("bubble-colorbar", "Quantitative", "Scatter", "Bubble + continuous colorbar", generated["bubble_colorbar"], p / "bubble/bubble_plot.py", "类别 × 类别的矩阵点图 + 连续色标（如 -log10 p）。", "bubble_plot(colorbar={...}) 在轴下方预留色条带；xtick_rotation=0 支持两行横排列名。", ("bubble", "colorbar", "dot")),
         Example("rank-plot", "Quantitative", "Scatter", "Rank plot", generated["rank_plot"], OUT / "build_gallery.py", "候选基因、通路、feature 的排序。", "适合强调 top candidates。", ("rank", "candidate")),
         Example("dot-chart", "Quantitative", "Summary dot", "Dot chart", p / "scatter/dot_chart/output/protein_dotplot/TNF_p0.png", p / "scatter/dot_chart/dot_chart.py", "蛋白/代谢物跨组织或分组点图。", "可用颜色、位置、显著性共同编码。", ("dot", "summary")),
         Example("marker-dotplot", "Single-cell", "Marker expression", "Marker dot plot", generated["marker_dotplot"], p / "dotplot.py", "单细胞 marker 表达矩阵。", "颜色=gene-scaled mean(grey-red，默认 scseq 配色)，大小=pct expressed，左侧彩点=cell-type 颜色。", ("single-cell", "marker", "dotplot")),
@@ -720,8 +921,11 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("dumbbell", "Quantitative", "Comparison", "Dumbbell chart", generated["dumbbell"], p / "dumbbell.py", "Young vs Old 或处理前后均值比较。", "箭头方向编码升降，适合通讯强度或 pathway score。", ("dumbbell", "comparison")),
         Example("volcano", "Omics", "Differential", "Volcano plot", p / "volcano_plot/Volcano_plot.png", p / "volcano_plot/volcano.py", "差异分析结果，logFC × p-value。", "适合快速筛选显著上/下调。", ("volcano", "DEG")),
         Example("volcano-gene-rails", "Omics", "Differential", "Volcano + gene rails", generated["volcano_gene_rails"], p / "volcano_plot/volcano_rails.py", "需要同时展示显著基因名单的差异分析结果。", "两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。", ("volcano", "DEG", "label")),
-        Example("pca", "QC", "Dimension reduction", "PCA score plot", generated["pca_score"], p / "pca/PCA.py", "样本整体结构、批次、分组分离。", "用于 QC 和组间结构展示。", ("PCA", "QC")),
+        Example("pca", "QC", "Dimension reduction", "PCA score plot", generated["pca_score"], p / "pca/__init__.py", "样本整体结构、批次、分组分离。", "pca_score_plot：散点 + 组内 95% 置信椭圆（卡方分位数，非固定 1.96 SD）；用于 QC 和组间结构展示。", ("PCA", "QC")),
         Example("pca-centroid-guides", "QC", "Dimension reduction", "PCA centroid guides", generated["pca_centroid_guides"], p / "pca/__init__.py", "PCA 散点中过各组质心画平行参考线。", "参考线垂直于组质心最大分离轴，用于强调组间沿主分离方向的错位。", ("PCA", "QC", "centroid")),
+        Example("pca-iqr-outlier-screen", "QC", "Dimension reduction", "PCA 2xIQR outlier screen", generated["pca_iqr_outlier_screen"], p / "pca/__init__.py", "PCA 散点 + 每组 Q1-k*IQR 到 Q3+k*IQR 虚线框；被标记样本画黑叉并就近标注。", "用于 QC 离群筛查（如蛋白质组/代谢组 PCA 2xIQR screen）：框表示组内可接受范围，叉为判为离群的样本。", ("PCA", "QC", "outlier", "IQR")),
+        Example("missingness-matrix", "QC", "Missing values", "Missing-value matrix (before/after filtering)", generated["missingness_matrix"], p / "heatmap/__init__.py", "过滤前后缺失值矩阵：行=特征（按缺失数排序），列=样本，浅灰=检出、蓝=缺失。", "用于确认特征过滤去掉的是稀疏检出特征，而不是系统性排除某一批样本。", ("QC", "missing", "matrix")),
+        Example("da-dot-summary", "Omics", "Enrichment", "DA dot summary", generated["da_dot_summary"], p / "scatter/da_dot_summary/da_dot_summary.py", "通路/亚类层面差异汇总：点色 = DA score，点径 = 平均效应量，右侧 = 显著数/检出数。", "用于把大量通路的组间偏移压成一张可读的汇总图（骨髓项目 metabolome_subpathways 同款）。", ("pathway", "DA", "summary")),
         Example("heatmap-clustered", "Omics", "Heatmap", "Clustered heatmap", p / "heatmap/heatmap_clustered/HMM 20241126/heatmap_with_colorbar_cluster.png", p / "heatmap/heatmap_clustered/heapmap_clustered.py", "矩阵聚类、表达模式、样本/基因分组。", "适合 feature 数中等的全局模式。", ("heatmap", "cluster")),
         Example("heatmap-tile", "Omics", "Heatmap", "Tile heatmap", generated["heatmap_tile"], p / "heatmap/heatmap_tile_style/heatmap_tile_style.py", "通路 × 细胞类型、组织 × feature 的紧凑矩阵。", "适合报告里快速比较方向。", ("heatmap", "tile")),
         Example("heatmap-row-bars", "Omics", "Heatmap", "Heatmap + per-row bars", generated["heatmap_row_bars"], p / "heatmap/row_bars.py", "z-score 热图 + 每行 top 富集条(如各 cell type GO)。", "左侧行彩条 + 列块分隔，右侧横向条标注通路。", ("single-cell", "heatmap", "enrichment")),
@@ -1168,3 +1372,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
