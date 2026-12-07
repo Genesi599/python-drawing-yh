@@ -106,6 +106,8 @@ from .embedding import (                                # noqa: E402
     resolve_vlim, scatter_embedding, add_embedding_axes, auto_ncols,
     cluster_atlas, cluster_centroids,
 )
+from .compartment_umap import compartment_umap              # noqa: E402,F401
+from . import compartment_umap                             # noqa: E402,F401
 from . import embedding                                 # noqa: E402,F401
 from .embedding_domain import (                         # noqa: E402
     GapfilledOutlineResult,
@@ -233,6 +235,9 @@ __all__ = [
     "flat_cell_attribution_path", "flat_cell_preview_path",
     "flat_cell_template_path", "cell_schematic",
     "pca_iqr_outlier_screen",
+    "critique_figure", "FigureCritiqueError",
 ]
 from .layout_audit import audit_layout, LayoutAuditError     # noqa: E402
 from . import layout_audit                                   # noqa: E402,F401
+from .figure_critique import critique_figure, FigureCritiqueError  # noqa: E402
+from . import figure_critique                                # noqa: E402,F401
