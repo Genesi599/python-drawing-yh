@@ -66,6 +66,85 @@
   outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent-strong);
 }
 .gallery-search-count { color: var(--muted); font-size: .86em; white-space: nowrap; }
+.tag-filter {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border);
+}
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  font-size: .82em; font-family: inherit; line-height: 1.5;
+  color: var(--fg); background: var(--bg-soft);
+  border: 1px solid var(--border);
+  transition: background .12s ease, border-color .12s ease, transform .08s ease;
+}
+.tag-chip:hover { background: var(--bg); border-color: var(--accent-strong); }
+.tag-chip:active { transform: scale(.97); }
+.tag-chip .tag-n { color: var(--muted); font-size: .88em; }
+.tag-chip.active {
+  background: var(--accent); color: #0d1117; border-color: var(--accent-strong); font-weight: 600;
+}
+.tag-chip.active .tag-n { color: #0d1117; opacity: .7; }
+.tag-clear { font-weight: 600; }
+.tag-more { display: inline-flex; }
+.tag-more > summary {
+  cursor: pointer; list-style: none; padding: 4px 10px; border-radius: 999px;
+  font-size: .82em; color: var(--muted); border: 1px dashed var(--border);
+  background: transparent; white-space: nowrap;
+}
+.tag-more > summary::-webkit-details-marker { display: none; }
+.tag-more > summary:hover { color: var(--fg); border-color: var(--accent-strong); }
+.tag-more[open] > summary { color: var(--fg); border-style: solid; }
+.tag-more[open] { display: contents; }
+.tag-more:not([open]) .tag-filter-inner { display: none; }
+.tag-more[open] .tag-filter-inner {
+  display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; margin-top: 6px;
+}
+.gallery-topbar { display: flex; justify-content: flex-start; margin: 0 0 10px; }
+.ghost-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px; font-size: .88em; font-weight: 600;
+  color: var(--fg); background: var(--bg-elev); border: 1px solid var(--border);
+}
+.ghost-btn:hover { border-color: var(--accent-strong); color: var(--link-hover); text-decoration: none; }
+.gallery-zoom { cursor: zoom-in; display: block; }
+/* 灯箱 */
+.lightbox {
+  /* z-index 必须高于基础模板自带的 .img-lightbox(99999)，否则关闭按钮被压在下面 */
+  position: fixed; inset: 0; z-index: 100010; display: flex;
+  align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .82); backdrop-filter: blur(2px);
+  padding: 32px;
+}
+.lightbox[hidden] { display: none !important; }
+.lightbox img {
+  pointer-events: none;
+  max-width: min(94vw, 1600px); max-height: 88vh; width: auto; height: auto;
+  object-fit: contain; border: 0; border-radius: 6px; background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+}
+.lightbox-close {
+  position: absolute; top: 16px; right: 20px; z-index: 4;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 999px;
+  font-size: 15px; line-height: 1; font-weight: 600; cursor: pointer;
+  color: #111; background: #fff;
+  border: 1px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
+}
+.lightbox-close:hover { background: #eaeaea; }
+.lightbox-close .x { font-size: 17px; line-height: 1; }
+.lightbox-caption {
+  position: absolute; bottom: 16px; left: 0; right: 0; text-align: center;
+  z-index: 3; pointer-events: none;
+  color: #e8e8e8; font-size: .9em; padding: 0 16px;
+}
+.lightbox-open { overflow: hidden; }
+.gallery-hero { margin: 4px 0 18px; }
+.gallery-hero h1 { margin: 0 0 6px; font-size: 1.45em; }
+.gallery-hero p { margin: 0; color: var(--muted); font-size: .92em; }
+.gallery-card { transition: border-color .12s ease, transform .12s ease; }
+.gallery-card:hover { border-color: var(--accent-strong); transform: translateY(-2px); }
 .gallery-empty {
   margin: 1em 0 2em; padding: 18px; text-align: center;
   color: var(--muted); border: 1px dashed var(--border); border-radius: 8px;
@@ -99,209 +178,230 @@
 }
 </style>
 
-<aside class="report-sidebar">
-  <a href="index.html" class="current">Overview</a>
-  <div class="sidebar-section">Quantitative</div>
-  <a href="quantitative.html">Quantitative overview</a>
-  <a href="quantitative-bar.html">Bar</a>
-  <a href="quantitative-distribution.html">Distribution</a>
-  <a href="quantitative-scatter.html">Scatter</a>
-  <a href="quantitative-summary-dot.html">Summary dot</a>
-  <a href="quantitative-comparison.html">Comparison</a>
-  <div class="sidebar-section">Single-cell</div>
-  <a href="single-cell.html">Single-cell overview</a>
-  <a href="single-cell-marker-expression.html">Marker expression</a>
-  <a href="single-cell-embedding.html">Embedding</a>
-  <div class="sidebar-section">Omics</div>
-  <a href="omics.html">Omics overview</a>
-  <a href="omics-differential.html">Differential</a>
-  <a href="omics-enrichment.html">Enrichment</a>
-  <a href="omics-heatmap.html">Heatmap</a>
-  <div class="sidebar-section">QC</div>
-  <a href="qc.html">QC overview</a>
-  <a href="qc-dimension-reduction.html">Dimension reduction</a>
-  <a href="qc-missing-values.html">Missing values</a>
-  <div class="sidebar-section">Curves</div>
-  <a href="curves.html">Curves overview</a>
-  <a href="curves-dose-response.html">Dose response</a>
-  <a href="curves-dose-enzyme.html">Dose / enzyme</a>
-  <div class="sidebar-section">Composition</div>
-  <a href="composition.html">Composition overview</a>
-  <a href="composition-pie-donut.html">Pie / Donut</a>
-  <a href="composition-set-overlap.html">Set overlap</a>
-  <div class="sidebar-section">Network</div>
-  <a href="network.html">Network overview</a>
-  <a href="network-flow-relation.html">Flow / relation</a>
-  <div class="sidebar-section">Utility</div>
-  <a href="utility.html">Utility overview</a>
-  <a href="utility-assets.html">Assets</a>
-</aside>
-<div class="super-switch"><span class="super-label">图类</span><a class="super-btn current" href="index.html">Overview</a><a class="super-btn" href="quantitative.html">Quantitative</a><a class="super-btn" href="single-cell.html">Single-cell</a><a class="super-btn" href="omics.html">Omics</a><a class="super-btn" href="qc.html">QC</a><a class="super-btn" href="curves.html">Curves</a><a class="super-btn" href="composition.html">Composition</a><a class="super-btn" href="network.html">Network</a><a class="super-btn" href="utility.html">Utility</a></div>
-<nav class="report-nav">
-  <a href="quantitative.html">Quantitative</a>
-  <a href="single-cell.html">Single-cell</a>
-  <a href="omics.html">Omics</a>
-  <a href="qc.html">QC</a>
-  <a href="curves.html">Curves</a>
-  <a href="composition.html">Composition</a>
-  <a href="network.html">Network</a>
-  <a href="utility.html">Utility</a>
-</nav>
+<div class="gallery-topbar"><a class="ghost-btn" href="/">← 返回主站</a></div>
 <main class="report-main">
 <h1 id="drawing-yh-图型示例库">drawing-yh 图型示例库</h1>
-<p>43 种示例图，按标准三层目录组织：图类 → 子类 → 具体图型。</p>
-<h2 id="图类">图类</h2>
-<ul>
-<li><a href="quantitative.html">Quantitative</a> — 17 examples</li>
-<li><a href="single-cell.html">Single-cell</a> — 2 examples</li>
-<li><a href="omics.html">Omics</a> — 7 examples</li>
-<li><a href="qc.html">QC</a> — 4 examples</li>
-<li><a href="curves.html">Curves</a> — 3 examples</li>
-<li><a href="composition.html">Composition</a> — 5 examples</li>
-<li><a href="network.html">Network</a> — 3 examples</li>
-<li><a href="utility.html">Utility</a> — 2 examples</li>
-</ul>
-<h2 id="全部示例">全部示例</h2>
+<p>点标签筛选（多选为交集），或搜索标题 / 标签 /
+正文；点图看原图，点源码路径看示例代码。</p>
+<p>33 个示例图型，65 个标签。</p>
 <div class="gallery-search" role="search" data-gallery-search="">
 <label>Search</label>
-<input type="search" placeholder="Title, section, text" autocomplete="off" aria-label="Search examples">
+<input type="search" placeholder="Title, tag, text" autocomplete="off" aria-label="Search examples">
 <div class="gallery-search-count" data-gallery-count="">
-43 examples
+33 examples
+</div>
+<div class="tag-filter" role="group" aria-label="Filter by tag">
+<button type="button" class="tag-chip tag-clear" data-tag-clear>
+All
+</button>
+<button type="button" class="tag-chip" data-tag="heatmap" aria-pressed="false">
+heatmap<span class="tag-n">6</span>
+</button>
+<button type="button" class="tag-chip" data-tag="single-cell" aria-pressed="false">
+single-cell<span class="tag-n">6</span>
+</button>
+<button type="button" class="tag-chip" data-tag="QC" aria-pressed="false">
+QC<span class="tag-n">4</span>
+</button>
+<button type="button" class="tag-chip" data-tag="enrichment" aria-pressed="false">
+enrichment<span class="tag-n">4</span>
+</button>
+<button type="button" class="tag-chip" data-tag="PCA" aria-pressed="false">
+PCA<span class="tag-n">3</span>
+</button>
+<button type="button" class="tag-chip" data-tag="bubble" aria-pressed="false">
+bubble<span class="tag-n">3</span>
+</button>
+<button type="button" class="tag-chip" data-tag="umap" aria-pressed="false">
+umap<span class="tag-n">3</span>
+</button>
+<button type="button" class="tag-chip" data-tag="DEG" aria-pressed="false">
+DEG<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="arrow" aria-pressed="false">
+arrow<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="bar" aria-pressed="false">
+bar<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="distribution" aria-pressed="false">
+distribution<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="dotplot" aria-pressed="false">
+dotplot<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="effect" aria-pressed="false">
+effect<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="matrix" aria-pressed="false">
+matrix<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="pathway" aria-pressed="false">
+pathway<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="rescue" aria-pressed="false">
+rescue<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="scatter" aria-pressed="false">
+scatter<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="tile" aria-pressed="false">
+tile<span class="tag-n">2</span>
+</button>
+<details class="tag-more">
+<summary>
+More tags (47)
+</summary>
+<div class="tag-filter-inner">
+<button type="button" class="tag-chip" data-tag="DA" aria-pressed="false">
+DA<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="IQR" aria-pressed="false">
+IQR<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="TF" aria-pressed="false">
+TF<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="aging" aria-pressed="false">
+aging<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="annotation" aria-pressed="false">
+annotation<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="box" aria-pressed="false">
+box<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="boxplot" aria-pressed="false">
+boxplot<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="candidate" aria-pressed="false">
+candidate<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="centroid" aria-pressed="false">
+centroid<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="clustermap" aria-pressed="false">
+clustermap<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="colorbar" aria-pressed="false">
+colorbar<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="comparison" aria-pressed="false">
+comparison<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="compartment" aria-pressed="false">
+compartment<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="composition" aria-pressed="false">
+composition<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="correlation" aria-pressed="false">
+correlation<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="count" aria-pressed="false">
+count<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="dendrogram" aria-pressed="false">
+dendrogram<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="domain" aria-pressed="false">
+domain<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="dot" aria-pressed="false">
+dot<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="dumbbell" aria-pressed="false">
+dumbbell<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="feature" aria-pressed="false">
+feature<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="histogram" aria-pressed="false">
+histogram<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="horizontal" aria-pressed="false">
+horizontal<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="icon" aria-pressed="false">
+icon<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="label" aria-pressed="false">
+label<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="log2fc" aria-pressed="false">
+log2fc<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="lollipop" aria-pressed="false">
+lollipop<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="marker" aria-pressed="false">
+marker<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="missing" aria-pressed="false">
+missing<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="network" aria-pressed="false">
+network<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="outlier" aria-pressed="false">
+outlier<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="overlay" aria-pressed="false">
+overlay<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="panel" aria-pressed="false">
+panel<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="proportion" aria-pressed="false">
+proportion<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="qc" aria-pressed="false">
+qc<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="rank" aria-pressed="false">
+rank<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="ranking" aria-pressed="false">
+ranking<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="set" aria-pressed="false">
+set<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="square" aria-pressed="false">
+square<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="stacked" aria-pressed="false">
+stacked<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="strip" aria-pressed="false">
+strip<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="summary" aria-pressed="false">
+summary<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="tf" aria-pressed="false">
+tf<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="threshold" aria-pressed="false">
+threshold<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="utility" aria-pressed="false">
+utility<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="venn" aria-pressed="false">
+venn<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="volcano" aria-pressed="false">
+volcano<span class="tag-n">1</span>
+</button>
+</div>
+</details>
 </div>
 </div>
 <div class="gallery-grid">
-<article class="gallery-card" id="bar-horizontal" data-search="bar-horizontal Horizontal bar Quantitative Bar 排序比较、top-N 指标、富集结果横向展示。 适合标签较长的类别。 drawing_yh/bar/horizontal/main.py bar ranking">
+<article class="gallery-card" id="bar-grouped-stacked" data-tags="bar|stacked|count" data-search="bar-grouped-stacked Grouped + stacked bar Quantitative Bar 按类别分组（如 POS / NEG）、组内并排两种集合、每种集合再按方向堆叠的计数图。 full = 实心、robust = 斜纹；柱顶自动标总数与 up/down 拆分，不用手写 text。 drawing_yh/bar/__init__.py bar stacked count">
 <figure>
-<a href="../assets/gallery_images/bar-horizontal.png"><img src="../assets/gallery_images/bar-horizontal.png" alt="Horizontal bar"></a>
-</figure>
-<div class="body">
-<h3>
-Horizontal bar
-</h3>
-<p>
-排序比较、top-N 指标、富集结果横向展示。
-</p>
-<p>
-<em>适合标签较长的类别。</em>
-</p>
-<div class="gallery-meta">
-Quantitative / Bar · drawing_yh/bar/horizontal/main.py
-</div>
-<div class="gallery-tags">
-<span>bar</span> <span>ranking</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/bar-horizontal.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/horizontal/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="bar-circular" data-search="bar-circular Circular bar Quantitative Bar 周期性或环形排列的类别值。 视觉更强，适合少量类别。 drawing_yh/bar/circle/main.py bar radial">
-<figure>
-<a href="../assets/gallery_images/bar-circular.png"><img src="../assets/gallery_images/bar-circular.png" alt="Circular bar"></a>
-</figure>
-<div class="body">
-<h3>
-Circular bar
-</h3>
-<p>
-周期性或环形排列的类别值。
-</p>
-<p>
-<em>视觉更强，适合少量类别。</em>
-</p>
-<div class="gallery-meta">
-Quantitative / Bar · drawing_yh/bar/circle/main.py
-</div>
-<div class="gallery-tags">
-<span>bar</span> <span>radial</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/bar-circular.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/circle/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="bar-enrichment" data-search="bar-enrichment Enrichment bar Quantitative Bar GO / KEGG / Reactome 富集结果。 通常用 -log10(FDR) 或 enrichment score 排序。 drawing_yh/bar/enrichment_bar/enrichment_bar.py bar enrichment">
-<figure>
-<a href="../assets/gallery_images/bar-enrichment.png"><img src="../assets/gallery_images/bar-enrichment.png" alt="Enrichment bar"></a>
-</figure>
-<div class="body">
-<h3>
-Enrichment bar
-</h3>
-<p>
-GO / KEGG / Reactome 富集结果。
-</p>
-<p>
-<em>通常用 -log10(FDR) 或 enrichment score 排序。</em>
-</p>
-<div class="gallery-meta">
-Quantitative / Bar · drawing_yh/bar/enrichment_bar/enrichment_bar.py
-</div>
-<div class="gallery-tags">
-<span>bar</span> <span>enrichment</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/bar-enrichment.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/enrichment_bar/enrichment_bar.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="bar-enrichment-updown" data-search="bar-enrichment-updown Up/down enrichment bars Quantitative Bar 同一套富集结果按方向分上下两栏（如随龄升高 / 降低的代谢物通路），条内标 term 与命中分子。 输入 up / down 两个表（含 Term、P-value、Genes 列）；横轴 -log10(p)；两栏 x 轴需调用方对齐（ax.set_xlim 同值）；字号 8 pt 由包内常量提供。 drawing_yh/bar/enrichment_bar/enrichment_bar.py bar enrichment up-down pathway">
-<figure>
-<a href="../generated/enrichment_updown.png"><img src="../generated/enrichment_updown.png" alt="Up/down enrichment bars"></a>
-</figure>
-<div class="body">
-<h3>
-Up/down enrichment bars
-</h3>
-<p>
-同一套富集结果按方向分上下两栏（如随龄升高 / 降低的代谢物通路），条内标
-term 与命中分子。
-</p>
-<p>
-<em>输入 up / down 两个表（含 Term、P-value、Genes 列）；横轴
--log10(p)；两栏 x 轴需调用方对齐（ax.set_xlim 同值）；字号 8 pt
-由包内常量提供。</em>
-</p>
-<div class="gallery-meta">
-Quantitative / Bar · drawing_yh/bar/enrichment_bar/enrichment_bar.py
-</div>
-<div class="gallery-tags">
-<span>bar</span> <span>enrichment</span> <span>up-down</span>
-<span>pathway</span>
-</div>
-<div class="gallery-links">
-<a href="../generated/enrichment_updown.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/enrichment_bar/enrichment_bar.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="bar-waterfall" data-search="bar-waterfall Waterfall Quantitative Bar 按方向和幅度排序的连续变化。 适合展示个体、基因或通路的正负变化。 drawing_yh/bar/waterfall/waterfall.py bar waterfall">
-<figure>
-<a href="../assets/gallery_images/bar-waterfall.png"><img src="../assets/gallery_images/bar-waterfall.png" alt="Waterfall"></a>
-</figure>
-<div class="body">
-<h3>
-Waterfall
-</h3>
-<p>
-按方向和幅度排序的连续变化。
-</p>
-<p>
-<em>适合展示个体、基因或通路的正负变化。</em>
-</p>
-<div class="gallery-meta">
-Quantitative / Bar · drawing_yh/bar/waterfall/waterfall.py
-</div>
-<div class="gallery-tags">
-<span>bar</span> <span>waterfall</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/bar-waterfall.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/waterfall/waterfall.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="bar-grouped-stacked" data-search="bar-grouped-stacked Grouped + stacked bar Quantitative Bar 按类别分组（如 POS / NEG）、组内并排两种集合、每种集合再按方向堆叠的计数图。 full = 实心、robust = 斜纹；柱顶自动标总数与 up/down 拆分，不用手写 text。 drawing_yh/bar/__init__.py bar stacked count">
-<figure>
-<a href="../generated/grouped_stack_bar.png"><img src="../generated/grouped_stack_bar.png" alt="Grouped + stacked bar"></a>
+<a href="../generated/grouped_stack_bar.png" class="gallery-zoom" data-lightbox="../generated/grouped_stack_bar.png" data-caption="Grouped + stacked bar" aria-label="放大查看 Grouped + stacked bar"><img src="../generated/grouped_stack_bar.png" alt="Grouped + stacked bar"></a>
 </figure>
 <div class="body">
 <h3>
@@ -322,13 +422,14 @@ Quantitative / Bar · drawing_yh/bar/__init__.py
 <span>bar</span> <span>stacked</span> <span>count</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/grouped_stack_bar.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/__init__.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="bar-grouped-horizontal" data-search="bar-grouped-horizontal Grouped horizontal bar Quantitative Bar 富集 fold、指标对比等横向分组条，可高亮唯一显著项。 highlight 掩码把显著条改色并加图例；流式注释 q 值写在条尾。 drawing_yh/bar/__init__.py bar enrichment horizontal">
+<article class="gallery-card" id="bar-grouped-horizontal" data-tags="bar|enrichment|horizontal" data-search="bar-grouped-horizontal Grouped horizontal bar Quantitative Bar 富集 fold、指标对比等横向分组条，可高亮唯一显著项。 highlight 掩码把显著条改色并加图例；流式注释 q 值写在条尾。 drawing_yh/bar/__init__.py bar enrichment horizontal">
 <figure>
-<a href="../generated/grouped_hbar.png"><img src="../generated/grouped_hbar.png" alt="Grouped horizontal bar"></a>
+<a href="../generated/grouped_hbar.png" class="gallery-zoom" data-lightbox="../generated/grouped_hbar.png" data-caption="Grouped horizontal bar" aria-label="放大查看 Grouped horizontal bar"><img src="../generated/grouped_hbar.png" alt="Grouped horizontal bar"></a>
 </figure>
 <div class="body">
 <h3>
@@ -347,13 +448,14 @@ Quantitative / Bar · drawing_yh/bar/__init__.py
 <span>bar</span> <span>enrichment</span> <span>horizontal</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/grouped_hbar.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bar/__init__.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="box-plot" data-search="box-plot Box plot + sample points Quantitative Distribution 组间分布与离散程度，叠加每个观测。 箱体在中层、散点在下层，箱不被点遮挡；同一函数也支持「一样本一箱」的 profile 布局（xticks_hidden=True）。 drawing_yh/box_plot/__init__.py box distribution">
+<article class="gallery-card" id="box-plot" data-tags="box|distribution" data-search="box-plot Box plot + sample points Quantitative Distribution 组间分布与离散程度，叠加每个观测。 箱体在中层、散点在下层，箱不被点遮挡；同一函数也支持「一样本一箱」的 profile 布局（xticks_hidden=True）。 drawing_yh/box_plot/__init__.py box distribution">
 <figure>
-<a href="../generated/box_plot.png"><img src="../generated/box_plot.png" alt="Box plot + sample points"></a>
+<a href="../generated/box_plot.png" class="gallery-zoom" data-lightbox="../generated/box_plot.png" data-caption="Box plot + sample points" aria-label="放大查看 Box plot + sample points"><img src="../generated/box_plot.png" alt="Box plot + sample points"></a>
 </figure>
 <div class="body">
 <h3>
@@ -373,13 +475,14 @@ Quantitative / Distribution · drawing_yh/box_plot/__init__.py
 <span>box</span> <span>distribution</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/box_plot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/box_plot/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/box_plot/__init__.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="hist-distribution" data-search="hist-distribution Histogram Quantitative Distribution 单变量分布（QC CV、检出率、feature 计数等）。 可选阈值参考线与图内注记；hist_grid 并列多面板共享样式。 drawing_yh/histogram/__init__.py histogram distribution qc">
+<article class="gallery-card" id="hist-distribution" data-tags="histogram|distribution|qc" data-search="hist-distribution Histogram Quantitative Distribution 单变量分布（QC CV、检出率、feature 计数等）。 可选阈值参考线与图内注记；hist_grid 并列多面板共享样式。 drawing_yh/histogram/__init__.py histogram distribution qc">
 <figure>
-<a href="../generated/hist_panel.png"><img src="../generated/hist_panel.png" alt="Histogram"></a>
+<a href="../generated/hist_panel.png" class="gallery-zoom" data-lightbox="../generated/hist_panel.png" data-caption="Histogram" aria-label="放大查看 Histogram"><img src="../generated/hist_panel.png" alt="Histogram"></a>
 </figure>
 <div class="body">
 <h3>
@@ -398,38 +501,14 @@ Quantitative / Distribution · drawing_yh/histogram/__init__.py
 <span>histogram</span> <span>distribution</span> <span>qc</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/hist_panel.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/histogram/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/histogram/__init__.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="violin-plot" data-search="violin-plot Violin plot Quantitative Distribution 连续变量的密度分布。 比 box plot 更突出分布形状。 drawing_yh/violin_plot/violin_function.py violin distribution">
+<article class="gallery-card" id="scatter-linear" data-tags="scatter|correlation" data-search="scatter-linear Scatter + linear fit Quantitative Scatter 年龄相关、相关性、回归趋势。 点表示样本，线表示拟合趋势。 example_gallery/build_gallery.py scatter correlation">
 <figure>
-<a href="../assets/gallery_images/violin-plot.png"><img src="../assets/gallery_images/violin-plot.png" alt="Violin plot"></a>
-</figure>
-<div class="body">
-<h3>
-Violin plot
-</h3>
-<p>
-连续变量的密度分布。
-</p>
-<p>
-<em>比 box plot 更突出分布形状。</em>
-</p>
-<div class="gallery-meta">
-Quantitative / Distribution · drawing_yh/violin_plot/violin_function.py
-</div>
-<div class="gallery-tags">
-<span>violin</span> <span>distribution</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/violin-plot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/violin_plot/violin_function.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="scatter-linear" data-search="scatter-linear Scatter + linear fit Quantitative Scatter 年龄相关、相关性、回归趋势。 点表示样本，线表示拟合趋势。 example_gallery/build_gallery.py scatter correlation">
-<figure>
-<a href="../generated/scatter_linear_fit.png"><img src="../generated/scatter_linear_fit.png" alt="Scatter + linear fit"></a>
+<a href="../generated/scatter_linear_fit.png" class="gallery-zoom" data-lightbox="../generated/scatter_linear_fit.png" data-caption="Scatter + linear fit" aria-label="放大查看 Scatter + linear fit"><img src="../generated/scatter_linear_fit.png" alt="Scatter + linear fit"></a>
 </figure>
 <div class="body">
 <h3>
@@ -448,13 +527,14 @@ Quantitative / Scatter · example_gallery/build_gallery.py
 <span>scatter</span> <span>correlation</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/scatter_linear_fit.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/example_gallery/build_gallery.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/example_gallery/build_gallery.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="scatter-threshold" data-search="scatter-threshold Scatter + threshold highlight Quantitative Scatter 效应量 × 重要性（如 log2FC × PLS-DA VIP）、任意双连续分数 + 阈值规则。 highlight 掩码决定强调点，vlines/hlines 画阈值虚线；y 轴不是 -log10 p 时用它（火山图仍用 volcano 模板）。 drawing_yh/scatter/threshold_scatter.py scatter threshold effect">
+<article class="gallery-card" id="scatter-threshold" data-tags="scatter|threshold|effect" data-search="scatter-threshold Scatter + threshold highlight Quantitative Scatter 效应量 × 重要性（如 log2FC × PLS-DA VIP）、任意双连续分数 + 阈值规则。 highlight 掩码决定强调点，vlines/hlines 画阈值虚线；y 轴不是 -log10 p 时用它（火山图仍用 volcano 模板）。 drawing_yh/scatter/threshold_scatter.py scatter threshold effect">
 <figure>
-<a href="../generated/threshold_scatter.png"><img src="../generated/threshold_scatter.png" alt="Scatter + threshold highlight"></a>
+<a href="../generated/threshold_scatter.png" class="gallery-zoom" data-lightbox="../generated/threshold_scatter.png" data-caption="Scatter + threshold highlight" aria-label="放大查看 Scatter + threshold highlight"><img src="../generated/threshold_scatter.png" alt="Scatter + threshold highlight"></a>
 </figure>
 <div class="body">
 <h3>
@@ -474,13 +554,14 @@ Quantitative / Scatter · drawing_yh/scatter/threshold_scatter.py
 <span>scatter</span> <span>threshold</span> <span>effect</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/threshold_scatter.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/scatter/threshold_scatter.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/scatter/threshold_scatter.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="bubble-plot" data-search="bubble-plot Bubble plot Quantitative Scatter 二维类别矩阵 + 第三变量大小。 颜色和气泡大小可同时编码。 example_gallery/build_gallery.py bubble matrix">
+<article class="gallery-card" id="bubble-plot" data-tags="bubble|matrix" data-search="bubble-plot Bubble plot Quantitative Scatter 二维类别矩阵 + 第三变量大小。 颜色和气泡大小可同时编码。 example_gallery/build_gallery.py bubble matrix">
 <figure>
-<a href="../generated/bubble_plot.png"><img src="../generated/bubble_plot.png" alt="Bubble plot"></a>
+<a href="../generated/bubble_plot.png" class="gallery-zoom" data-lightbox="../generated/bubble_plot.png" data-caption="Bubble plot" aria-label="放大查看 Bubble plot"><img src="../generated/bubble_plot.png" alt="Bubble plot"></a>
 </figure>
 <div class="body">
 <h3>
@@ -499,13 +580,14 @@ Quantitative / Scatter · example_gallery/build_gallery.py
 <span>bubble</span> <span>matrix</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/bubble_plot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/example_gallery/build_gallery.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/example_gallery/build_gallery.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="bubble-colorbar" data-search="bubble-colorbar Bubble + continuous colorbar Quantitative Scatter 类别 × 类别的矩阵点图 + 连续色标（如 -log10 p）。 bubble_plot(colorbar={...}) 在轴下方预留色条带；xtick_rotation=0 支持两行横排列名。 drawing_yh/bubble/bubble_plot.py bubble colorbar dot">
+<article class="gallery-card" id="bubble-colorbar" data-tags="bubble|colorbar|dot" data-search="bubble-colorbar Bubble + continuous colorbar Quantitative Scatter 类别 × 类别的矩阵点图 + 连续色标（如 -log10 p）。 bubble_plot(colorbar={...}) 在轴下方预留色条带；xtick_rotation=0 支持两行横排列名。 drawing_yh/bubble/bubble_plot.py bubble colorbar dot">
 <figure>
-<a href="../generated/bubble_colorbar.png"><img src="../generated/bubble_colorbar.png" alt="Bubble + continuous colorbar"></a>
+<a href="../generated/bubble_colorbar.png" class="gallery-zoom" data-lightbox="../generated/bubble_colorbar.png" data-caption="Bubble + continuous colorbar" aria-label="放大查看 Bubble + continuous colorbar"><img src="../generated/bubble_colorbar.png" alt="Bubble + continuous colorbar"></a>
 </figure>
 <div class="body">
 <h3>
@@ -525,13 +607,14 @@ Quantitative / Scatter · drawing_yh/bubble/bubble_plot.py
 <span>bubble</span> <span>colorbar</span> <span>dot</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/bubble_colorbar.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bubble/bubble_plot.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/bubble/bubble_plot.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="rank-plot" data-search="rank-plot Rank plot Quantitative Scatter 候选基因、通路、feature 的排序。 适合强调 top candidates。 example_gallery/build_gallery.py rank candidate">
+<article class="gallery-card" id="rank-plot" data-tags="rank|candidate" data-search="rank-plot Rank plot Quantitative Scatter 候选基因、通路、feature 的排序。 适合强调 top candidates。 example_gallery/build_gallery.py rank candidate">
 <figure>
-<a href="../generated/rank_plot.png"><img src="../generated/rank_plot.png" alt="Rank plot"></a>
+<a href="../generated/rank_plot.png" class="gallery-zoom" data-lightbox="../generated/rank_plot.png" data-caption="Rank plot" aria-label="放大查看 Rank plot"><img src="../generated/rank_plot.png" alt="Rank plot"></a>
 </figure>
 <div class="body">
 <h3>
@@ -550,38 +633,14 @@ Quantitative / Scatter · example_gallery/build_gallery.py
 <span>rank</span> <span>candidate</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/rank_plot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/example_gallery/build_gallery.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/example_gallery/build_gallery.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="dot-chart" data-search="dot-chart Dot chart Quantitative Summary dot 蛋白/代谢物跨组织或分组点图。 可用颜色、位置、显著性共同编码。 drawing_yh/scatter/dot_chart/dot_chart.py dot summary">
+<article class="gallery-card" id="marker-dotplot" data-tags="single-cell|marker|dotplot" data-search="marker-dotplot Marker dot plot Single-cell Marker expression 单细胞 marker 表达矩阵。 颜色=gene-scaled mean(grey-red，默认 scseq 配色)，大小=pct expressed，左侧彩点=cell-type 颜色。 drawing_yh/dotplot.py single-cell marker dotplot">
 <figure>
-<a href="../assets/gallery_images/dot-chart.png"><img src="../assets/gallery_images/dot-chart.png" alt="Dot chart"></a>
-</figure>
-<div class="body">
-<h3>
-Dot chart
-</h3>
-<p>
-蛋白/代谢物跨组织或分组点图。
-</p>
-<p>
-<em>可用颜色、位置、显著性共同编码。</em>
-</p>
-<div class="gallery-meta">
-Quantitative / Summary dot · drawing_yh/scatter/dot_chart/dot_chart.py
-</div>
-<div class="gallery-tags">
-<span>dot</span> <span>summary</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/dot-chart.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/scatter/dot_chart/dot_chart.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="marker-dotplot" data-search="marker-dotplot Marker dot plot Single-cell Marker expression 单细胞 marker 表达矩阵。 颜色=gene-scaled mean(grey-red，默认 scseq 配色)，大小=pct expressed，左侧彩点=cell-type 颜色。 drawing_yh/dotplot.py single-cell marker dotplot">
-<figure>
-<a href="../generated/marker_dotplot.png"><img src="../generated/marker_dotplot.png" alt="Marker dot plot"></a>
+<a href="../generated/marker_dotplot.png" class="gallery-zoom" data-lightbox="../generated/marker_dotplot.png" data-caption="Marker dot plot" aria-label="放大查看 Marker dot plot"><img src="../generated/marker_dotplot.png" alt="Marker dot plot"></a>
 </figure>
 <div class="body">
 <h3>
@@ -601,13 +660,14 @@ Single-cell / Marker expression · drawing_yh/dotplot.py
 <span>single-cell</span> <span>marker</span> <span>dotplot</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/marker_dotplot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/dotplot.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/dotplot.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="feature-plot" data-search="feature-plot Embedding feature plot Single-cell Embedding 基因表达投影到 UMAP/tSNE 的多基因网格。 共享 grey-red colorbar + 角落 UMAP 箭头轴，按非零百分位裁剪。 drawing_yh/embedding.py single-cell umap feature">
+<article class="gallery-card" id="feature-plot" data-tags="single-cell|umap|feature" data-search="feature-plot Embedding feature plot Single-cell Embedding 基因表达投影到 UMAP/tSNE 的多基因网格。 共享 grey-red colorbar + 角落 UMAP 箭头轴，按非零百分位裁剪。 drawing_yh/embedding.py single-cell umap feature">
 <figure>
-<a href="../generated/feature_plot.png"><img src="../generated/feature_plot.png" alt="Embedding feature plot"></a>
+<a href="../generated/feature_plot.png" class="gallery-zoom" data-lightbox="../generated/feature_plot.png" data-caption="Embedding feature plot" aria-label="放大查看 Embedding feature plot"><img src="../generated/feature_plot.png" alt="Embedding feature plot"></a>
 </figure>
 <div class="body">
 <h3>
@@ -626,13 +686,260 @@ Single-cell / Embedding · drawing_yh/embedding.py
 <span>single-cell</span> <span>umap</span> <span>feature</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/feature_plot.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/embedding.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/embedding.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="dumbbell" data-search="dumbbell Dumbbell chart Quantitative Comparison Young vs Old 或处理前后均值比较。 箭头方向编码升降，适合通讯强度或 pathway score。 drawing_yh/dumbbell.py dumbbell comparison">
+<article class="gallery-card" id="compartment-umap" data-tags="single-cell|umap|compartment|domain" data-search="compartment-umap Compartment UMAP Single-cell Embedding 按 compartment / lineage 分组的 UMAP，每群一个虚线 gap-filled 域轮廓。 域轮廓按密度膨胀填充、域内标群名（自动防重叠），右侧编号图例带细胞数，图例用 fig.legend 放在坐标区外。 drawing_yh/compartment_umap.py single-cell umap compartment domain">
 <figure>
-<a href="../generated/dumbbell.png"><img src="../generated/dumbbell.png" alt="Dumbbell chart"></a>
+<a href="../generated/compartment_umap.png" class="gallery-zoom" data-lightbox="../generated/compartment_umap.png" data-caption="Compartment UMAP" aria-label="放大查看 Compartment UMAP"><img src="../generated/compartment_umap.png" alt="Compartment UMAP"></a>
+</figure>
+<div class="body">
+<h3>
+Compartment UMAP
+</h3>
+<p>
+按 compartment / lineage 分组的 UMAP，每群一个虚线 gap-filled 域轮廓。
+</p>
+<p>
+<em>域轮廓按密度膨胀填充、域内标群名（自动防重叠），右侧编号图例带细胞数，图例用
+fig.legend 放在坐标区外。</em>
+</p>
+<div class="gallery-meta">
+Single-cell / Embedding · drawing_yh/compartment_umap.py
+</div>
+<div class="gallery-tags">
+<span>single-cell</span> <span>umap</span> <span>compartment</span>
+<span>domain</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/compartment_umap.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="enrichment-dotplot" data-tags="enrichment|dotplot|bubble|pathway" data-search="enrichment-dotplot Enrichment dot plot Omics Enrichment 富集结果按亚群展开的气泡点图。 颜色 = -log10(padj)，大小 = hits，term 按 Jaccard 去重后取 top-N。 drawing_yh/heatmap/enrichment_dotplot.py enrichment dotplot bubble pathway">
+<figure>
+<a href="../generated/enrichment_dotplot.png" class="gallery-zoom" data-lightbox="../generated/enrichment_dotplot.png" data-caption="Enrichment dot plot" aria-label="放大查看 Enrichment dot plot"><img src="../generated/enrichment_dotplot.png" alt="Enrichment dot plot"></a>
+</figure>
+<div class="body">
+<h3>
+Enrichment dot plot
+</h3>
+<p>
+富集结果按亚群展开的气泡点图。
+</p>
+<p>
+<em>颜色 = -log10(padj)，大小 = hits，term 按 Jaccard 去重后取
+top-N。</em>
+</p>
+<div class="gallery-meta">
+Omics / Enrichment · drawing_yh/heatmap/enrichment_dotplot.py
+</div>
+<div class="gallery-tags">
+<span>enrichment</span> <span>dotplot</span> <span>bubble</span>
+<span>pathway</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/enrichment_dotplot.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="heatmap-clustermap-annot" data-tags="heatmap|clustermap|annotation|dendrogram" data-search="heatmap-clustermap-annot Clustermap + in-cell values Omics Heatmap 带格内数值标注与行/列色块的聚类热图。 行聚类 dendrogram + 列色块分组；数值超过阈值自动反白以保可读。 drawing_yh/heatmap/heatmap_clustered.py heatmap clustermap annotation dendrogram">
+<figure>
+<a href="../generated/clustermap_annot.png" class="gallery-zoom" data-lightbox="../generated/clustermap_annot.png" data-caption="Clustermap + in-cell values" aria-label="放大查看 Clustermap + in-cell values"><img src="../generated/clustermap_annot.png" alt="Clustermap + in-cell values"></a>
+</figure>
+<div class="body">
+<h3>
+Clustermap + in-cell values
+</h3>
+<p>
+带格内数值标注与行/列色块的聚类热图。
+</p>
+<p>
+<em>行聚类 dendrogram + 列色块分组；数值超过阈值自动反白以保可读。</em>
+</p>
+<div class="gallery-meta">
+Omics / Heatmap · drawing_yh/heatmap/heatmap_clustered.py
+</div>
+<div class="gallery-tags">
+<span>heatmap</span> <span>clustermap</span> <span>annotation</span>
+<span>dendrogram</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/heatmap_clustered.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="rescue-arrow-heatmap" data-tags="rescue|arrow|heatmap|aging" data-search="rescue-arrow-heatmap Rescue arrow heatmap Quantitative Comparison 成对编码「随龄变化」与「干预后回落」的紧凑热图。 每格两个块箭头：一个指随龄方向、一个指 rescue 方向；背景色编码 padj 显著性。 drawing_yh/heatmap/rescue_arrow.py rescue arrow heatmap aging">
+<figure>
+<a href="../generated/rescue_arrow_heatmap.png" class="gallery-zoom" data-lightbox="../generated/rescue_arrow_heatmap.png" data-caption="Rescue arrow heatmap" aria-label="放大查看 Rescue arrow heatmap"><img src="../generated/rescue_arrow_heatmap.png" alt="Rescue arrow heatmap"></a>
+</figure>
+<div class="body">
+<h3>
+Rescue arrow heatmap
+</h3>
+<p>
+成对编码「随龄变化」与「干预后回落」的紧凑热图。
+</p>
+<p>
+<em>每格两个块箭头：一个指随龄方向、一个指 rescue 方向；背景色编码 padj
+显著性。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Comparison · drawing_yh/heatmap/rescue_arrow.py
+</div>
+<div class="gallery-tags">
+<span>rescue</span> <span>arrow</span> <span>heatmap</span>
+<span>aging</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/rescue_arrow.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="rescue-staircase-heatmap" data-tags="rescue|arrow|heatmap|panel" data-search="rescue-staircase-heatmap Staircase rescue heatmap Quantitative Comparison 阶梯式多 panel rescue 热图（按上/下调分栏）。 每个 panel 独立排序与配色；右侧附 n 计数；适合基因多、上下文多的场景。 drawing_yh/heatmap/rescue_arrow.py rescue arrow heatmap panel">
+<figure>
+<a href="../generated/rescue_staircase_heatmap.png" class="gallery-zoom" data-lightbox="../generated/rescue_staircase_heatmap.png" data-caption="Staircase rescue heatmap" aria-label="放大查看 Staircase rescue heatmap"><img src="../generated/rescue_staircase_heatmap.png" alt="Staircase rescue heatmap"></a>
+</figure>
+<div class="body">
+<h3>
+Staircase rescue heatmap
+</h3>
+<p>
+阶梯式多 panel rescue 热图（按上/下调分栏）。
+</p>
+<p>
+<em>每个 panel 独立排序与配色；右侧附 n
+计数；适合基因多、上下文多的场景。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Comparison · drawing_yh/heatmap/rescue_arrow.py
+</div>
+<div class="gallery-tags">
+<span>rescue</span> <span>arrow</span> <span>heatmap</span>
+<span>panel</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/rescue_arrow.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="lollipop" data-tags="lollipop|ranking|effect" data-search="lollipop Lollipop Quantitative Ranking 带符号效应量的排序棒棒糖图。 按 |effect| 排序；正负用两色；替代条形图省空间。 drawing_yh/lollipop.py lollipop ranking effect">
+<figure>
+<a href="../generated/lollipop.png" class="gallery-zoom" data-lightbox="../generated/lollipop.png" data-caption="Lollipop" aria-label="放大查看 Lollipop"><img src="../generated/lollipop.png" alt="Lollipop"></a>
+</figure>
+<div class="body">
+<h3>
+Lollipop
+</h3>
+<p>
+带符号效应量的排序棒棒糖图。
+</p>
+<p>
+<em>按 |effect| 排序；正负用两色；替代条形图省空间。</em>
+</p>
+<div class="gallery-meta">
+Quantitative / Ranking · drawing_yh/lollipop.py
+</div>
+<div class="gallery-tags">
+<span>lollipop</span> <span>ranking</span> <span>effect</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/lollipop.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="fraction-by-age" data-tags="composition|proportion|boxplot|strip" data-search="fraction-by-age Fraction by age Composition Proportion Young / Old 比例比较（箱线 + 逐样本散点）。 每个类别一组箱线，叠加个体点，避免只看均值掩盖个体差异。 drawing_yh/proportion_strip.py composition proportion boxplot strip">
+<figure>
+<a href="../generated/fraction_by_age.png" class="gallery-zoom" data-lightbox="../generated/fraction_by_age.png" data-caption="Fraction by age" aria-label="放大查看 Fraction by age"><img src="../generated/fraction_by_age.png" alt="Fraction by age"></a>
+</figure>
+<div class="body">
+<h3>
+Fraction by age
+</h3>
+<p>
+Young / Old 比例比较（箱线 + 逐样本散点）。
+</p>
+<p>
+<em>每个类别一组箱线，叠加个体点，避免只看均值掩盖个体差异。</em>
+</p>
+<div class="gallery-meta">
+Composition / Proportion · drawing_yh/proportion_strip.py
+</div>
+<div class="gallery-tags">
+<span>composition</span> <span>proportion</span> <span>boxplot</span>
+<span>strip</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/proportion_strip.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="tile-heatmap" data-tags="heatmap|tile|tf|square" data-search="tile-heatmap Square tile heatmap Omics Heatmap TF / 通路活性方形 tile 热图，可叠显著性星号。 格子强制正方形（跨图物理尺寸一致）；支持分隔线分组与星号标注。 drawing_yh/tile_heatmap.py heatmap tile tf square">
+<figure>
+<a href="../generated/tile_heatmap.png" class="gallery-zoom" data-lightbox="../generated/tile_heatmap.png" data-caption="Square tile heatmap" aria-label="放大查看 Square tile heatmap"><img src="../generated/tile_heatmap.png" alt="Square tile heatmap"></a>
+</figure>
+<div class="body">
+<h3>
+Square tile heatmap
+</h3>
+<p>
+TF / 通路活性方形 tile 热图，可叠显著性星号。
+</p>
+<p>
+<em>格子强制正方形（跨图物理尺寸一致）；支持分隔线分组与星号标注。</em>
+</p>
+<div class="gallery-meta">
+Omics / Heatmap · drawing_yh/tile_heatmap.py
+</div>
+<div class="gallery-tags">
+<span>heatmap</span> <span>tile</span> <span>tf</span>
+<span>square</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/tile_heatmap.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="umap-value-panels" data-tags="single-cell|umap|overlay|log2fc" data-search="umap-value-panels UMAP value panels Single-cell Embedding 多 panel UMAP 数值叠加（如 log2FC），右侧带质心编号键。 共享色标、按分位裁剪极值；质心编号与右侧图例一一对应。 drawing_yh/umap_overlay.py single-cell umap overlay log2fc">
+<figure>
+<a href="../generated/umap_value_panels.png" class="gallery-zoom" data-lightbox="../generated/umap_value_panels.png" data-caption="UMAP value panels" aria-label="放大查看 UMAP value panels"><img src="../generated/umap_value_panels.png" alt="UMAP value panels"></a>
+</figure>
+<div class="body">
+<h3>
+UMAP value panels
+</h3>
+<p>
+多 panel UMAP 数值叠加（如 log2FC），右侧带质心编号键。
+</p>
+<p>
+<em>共享色标、按分位裁剪极值；质心编号与右侧图例一一对应。</em>
+</p>
+<div class="gallery-meta">
+Single-cell / Embedding · drawing_yh/umap_overlay.py
+</div>
+<div class="gallery-tags">
+<span>single-cell</span> <span>umap</span> <span>overlay</span>
+<span>log2fc</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/umap_overlay.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="dumbbell" data-tags="dumbbell|comparison" data-search="dumbbell Dumbbell chart Quantitative Comparison Young vs Old 或处理前后均值比较。 箭头方向编码升降，适合通讯强度或 pathway score。 drawing_yh/dumbbell.py dumbbell comparison">
+<figure>
+<a href="../generated/dumbbell.png" class="gallery-zoom" data-lightbox="../generated/dumbbell.png" data-caption="Dumbbell chart" aria-label="放大查看 Dumbbell chart"><img src="../generated/dumbbell.png" alt="Dumbbell chart"></a>
 </figure>
 <div class="body">
 <h3>
@@ -651,38 +958,14 @@ Quantitative / Comparison · drawing_yh/dumbbell.py
 <span>dumbbell</span> <span>comparison</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/dumbbell.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/dumbbell.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/dumbbell.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="volcano" data-search="volcano Volcano plot Omics Differential 差异分析结果，logFC × p-value。 适合快速筛选显著上/下调。 drawing_yh/volcano_plot/volcano.py volcano DEG">
+<article class="gallery-card" id="volcano-gene-rails" data-tags="volcano|DEG|label" data-search="volcano-gene-rails Volcano + gene rails Omics Differential 需要同时展示显著基因名单的差异分析结果。 两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。 drawing_yh/volcano_plot/volcano_rails.py volcano DEG label">
 <figure>
-<a href="../assets/gallery_images/volcano.png"><img src="../assets/gallery_images/volcano.png" alt="Volcano plot"></a>
-</figure>
-<div class="body">
-<h3>
-Volcano plot
-</h3>
-<p>
-差异分析结果，logFC × p-value。
-</p>
-<p>
-<em>适合快速筛选显著上/下调。</em>
-</p>
-<div class="gallery-meta">
-Omics / Differential · drawing_yh/volcano_plot/volcano.py
-</div>
-<div class="gallery-tags">
-<span>volcano</span> <span>DEG</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/volcano.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/volcano_plot/volcano.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="volcano-gene-rails" data-search="volcano-gene-rails Volcano + gene rails Omics Differential 需要同时展示显著基因名单的差异分析结果。 两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。 drawing_yh/volcano_plot/volcano_rails.py volcano DEG label">
-<figure>
-<a href="../generated/volcano_gene_rails.png"><img src="../generated/volcano_gene_rails.png" alt="Volcano + gene rails"></a>
+<a href="../generated/volcano_gene_rails.png" class="gallery-zoom" data-lightbox="../generated/volcano_gene_rails.png" data-caption="Volcano + gene rails" aria-label="放大查看 Volcano + gene rails"><img src="../generated/volcano_gene_rails.png" alt="Volcano + gene rails"></a>
 </figure>
 <div class="body">
 <h3>
@@ -702,13 +985,14 @@ Omics / Differential · drawing_yh/volcano_plot/volcano_rails.py
 <span>volcano</span> <span>DEG</span> <span>label</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/volcano_gene_rails.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/volcano_plot/volcano_rails.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/volcano_plot/volcano_rails.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="pca" data-search="pca PCA score plot QC Dimension reduction 样本整体结构、批次、分组分离。 pca_score_plot：散点 + 组内 95% 置信椭圆（卡方分位数，非固定 1.96 SD）；用于 QC 和组间结构展示。 drawing_yh/pca/__init__.py PCA QC">
+<article class="gallery-card" id="pca" data-tags="PCA|QC" data-search="pca PCA score plot QC Dimension reduction 样本整体结构、批次、分组分离。 pca_score_plot：散点 + 组内 95% 置信椭圆（卡方分位数，非固定 1.96 SD）；用于 QC 和组间结构展示。 drawing_yh/pca/__init__.py PCA QC">
 <figure>
-<a href="../generated/pca_score.png"><img src="../generated/pca_score.png" alt="PCA score plot"></a>
+<a href="../generated/pca_score.png" class="gallery-zoom" data-lightbox="../generated/pca_score.png" data-caption="PCA score plot" aria-label="放大查看 PCA score plot"><img src="../generated/pca_score.png" alt="PCA score plot"></a>
 </figure>
 <div class="body">
 <h3>
@@ -728,13 +1012,14 @@ QC / Dimension reduction · drawing_yh/pca/__init__.py
 <span>PCA</span> <span>QC</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/pca_score.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pca/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pca/__init__.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="pca-centroid-guides" data-search="pca-centroid-guides PCA centroid guides QC Dimension reduction PCA 散点中过各组质心画平行参考线。 参考线垂直于组质心最大分离轴，用于强调组间沿主分离方向的错位。 drawing_yh/pca/__init__.py PCA QC centroid">
+<article class="gallery-card" id="pca-centroid-guides" data-tags="PCA|QC|centroid" data-search="pca-centroid-guides PCA centroid guides QC Dimension reduction PCA 散点中过各组质心画平行参考线。 参考线垂直于组质心最大分离轴，用于强调组间沿主分离方向的错位。 drawing_yh/pca/__init__.py PCA QC centroid">
 <figure>
-<a href="../generated/pca_centroid_guides.png"><img src="../generated/pca_centroid_guides.png" alt="PCA centroid guides"></a>
+<a href="../generated/pca_centroid_guides.png" class="gallery-zoom" data-lightbox="../generated/pca_centroid_guides.png" data-caption="PCA centroid guides" aria-label="放大查看 PCA centroid guides"><img src="../generated/pca_centroid_guides.png" alt="PCA centroid guides"></a>
 </figure>
 <div class="body">
 <h3>
@@ -753,13 +1038,14 @@ QC / Dimension reduction · drawing_yh/pca/__init__.py
 <span>PCA</span> <span>QC</span> <span>centroid</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/pca_centroid_guides.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pca/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pca/__init__.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="pca-iqr-outlier-screen" data-search="pca-iqr-outlier-screen PCA 2xIQR outlier screen QC Dimension reduction PCA 散点 + 每组 Q1-k*IQR 到 Q3+k*IQR 虚线框；被标记样本画黑叉并就近标注。 用于 QC 离群筛查（如蛋白质组/代谢组 PCA 2xIQR screen）：框表示组内可接受范围，叉为判为离群的样本。 drawing_yh/pca/__init__.py PCA QC outlier IQR">
+<article class="gallery-card" id="pca-iqr-outlier-screen" data-tags="PCA|QC|outlier|IQR" data-search="pca-iqr-outlier-screen PCA 2xIQR outlier screen QC Dimension reduction PCA 散点 + 每组 Q1-k*IQR 到 Q3+k*IQR 虚线框；被标记样本画黑叉并就近标注。 用于 QC 离群筛查（如蛋白质组/代谢组 PCA 2xIQR screen）：框表示组内可接受范围，叉为判为离群的样本。 drawing_yh/pca/__init__.py PCA QC outlier IQR">
 <figure>
-<a href="../generated/pca_iqr_outlier_screen.png"><img src="../generated/pca_iqr_outlier_screen.png" alt="PCA 2xIQR outlier screen"></a>
+<a href="../generated/pca_iqr_outlier_screen.png" class="gallery-zoom" data-lightbox="../generated/pca_iqr_outlier_screen.png" data-caption="PCA 2xIQR outlier screen" aria-label="放大查看 PCA 2xIQR outlier screen"><img src="../generated/pca_iqr_outlier_screen.png" alt="PCA 2xIQR outlier screen"></a>
 </figure>
 <div class="body">
 <h3>
@@ -780,13 +1066,14 @@ QC / Dimension reduction · drawing_yh/pca/__init__.py
 <span>PCA</span> <span>QC</span> <span>outlier</span> <span>IQR</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/pca_iqr_outlier_screen.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pca/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pca/__init__.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="missingness-matrix" data-search="missingness-matrix Missing-value matrix (before/after filtering) QC Missing values 过滤前后缺失值矩阵：行=特征（按缺失数排序），列=样本，浅灰=检出、蓝=缺失。 用于确认特征过滤去掉的是稀疏检出特征，而不是系统性排除某一批样本。 drawing_yh/heatmap/__init__.py QC missing matrix">
+<article class="gallery-card" id="missingness-matrix" data-tags="QC|missing|matrix" data-search="missingness-matrix Missing-value matrix (before/after filtering) QC Missing values 过滤前后缺失值矩阵：行=特征（按缺失数排序），列=样本，浅灰=检出、蓝=缺失。 用于确认特征过滤去掉的是稀疏检出特征，而不是系统性排除某一批样本。 drawing_yh/heatmap/__init__.py QC missing matrix">
 <figure>
-<a href="../generated/missingness_matrix.png"><img src="../generated/missingness_matrix.png" alt="Missing-value matrix (before/after filtering)"></a>
+<a href="../generated/missingness_matrix.png" class="gallery-zoom" data-lightbox="../generated/missingness_matrix.png" data-caption="Missing-value matrix (before/after filtering)" aria-label="放大查看 Missing-value matrix (before/after filtering)"><img src="../generated/missingness_matrix.png" alt="Missing-value matrix (before/after filtering)"></a>
 </figure>
 <div class="body">
 <h3>
@@ -805,13 +1092,14 @@ QC / Missing values · drawing_yh/heatmap/__init__.py
 <span>QC</span> <span>missing</span> <span>matrix</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/missingness_matrix.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/__init__.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="da-dot-summary" data-search="da-dot-summary DA dot summary Omics Enrichment 通路/亚类层面差异汇总：点色 = DA score，点径 = 平均效应量，右侧 = 显著数/检出数。 用于把大量通路的组间偏移压成一张可读的汇总图（骨髓项目 metabolome_subpathways 同款）。 drawing_yh/scatter/da_dot_summary/da_dot_summary.py pathway DA summary">
+<article class="gallery-card" id="da-dot-summary" data-tags="pathway|DA|summary" data-search="da-dot-summary DA dot summary Omics Enrichment 通路/亚类层面差异汇总：点色 = DA score，点径 = 平均效应量，右侧 = 显著数/检出数。 用于把大量通路的组间偏移压成一张可读的汇总图（骨髓项目 metabolome_subpathways 同款）。 drawing_yh/scatter/da_dot_summary/da_dot_summary.py pathway DA summary">
 <figure>
-<a href="../generated/da_dot_summary.png"><img src="../generated/da_dot_summary.png" alt="DA dot summary"></a>
+<a href="../generated/da_dot_summary.png" class="gallery-zoom" data-lightbox="../generated/da_dot_summary.png" data-caption="DA dot summary" aria-label="放大查看 DA dot summary"><img src="../generated/da_dot_summary.png" alt="DA dot summary"></a>
 </figure>
 <div class="body">
 <h3>
@@ -832,39 +1120,14 @@ Omics / Enrichment · drawing_yh/scatter/da_dot_summary/da_dot_summary.py
 <span>pathway</span> <span>DA</span> <span>summary</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/da_dot_summary.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/scatter/da_dot_summary/da_dot_summary.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/scatter/da_dot_summary/da_dot_summary.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="heatmap-clustered" data-search="heatmap-clustered Clustered heatmap Omics Heatmap 矩阵聚类、表达模式、样本/基因分组。 适合 feature 数中等的全局模式。 drawing_yh/heatmap/heatmap_clustered/heapmap_clustered.py heatmap cluster">
+<article class="gallery-card" id="heatmap-tile" data-tags="heatmap|tile" data-search="heatmap-tile Tile heatmap Omics Heatmap 通路 × 细胞类型、组织 × feature 的紧凑矩阵。 适合报告里快速比较方向。 drawing_yh/heatmap/heatmap_tile_style/heatmap_tile_style.py heatmap tile">
 <figure>
-<a href="../assets/gallery_images/heatmap-clustered.png"><img src="../assets/gallery_images/heatmap-clustered.png" alt="Clustered heatmap"></a>
-</figure>
-<div class="body">
-<h3>
-Clustered heatmap
-</h3>
-<p>
-矩阵聚类、表达模式、样本/基因分组。
-</p>
-<p>
-<em>适合 feature 数中等的全局模式。</em>
-</p>
-<div class="gallery-meta">
-Omics / Heatmap ·
-drawing_yh/heatmap/heatmap_clustered/heapmap_clustered.py
-</div>
-<div class="gallery-tags">
-<span>heatmap</span> <span>cluster</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/heatmap-clustered.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/heatmap_clustered/heapmap_clustered.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="heatmap-tile" data-search="heatmap-tile Tile heatmap Omics Heatmap 通路 × 细胞类型、组织 × feature 的紧凑矩阵。 适合报告里快速比较方向。 drawing_yh/heatmap/heatmap_tile_style/heatmap_tile_style.py heatmap tile">
-<figure>
-<a href="../generated/heatmap_tile.png"><img src="../generated/heatmap_tile.png" alt="Tile heatmap"></a>
+<a href="../generated/heatmap_tile.png" class="gallery-zoom" data-lightbox="../generated/heatmap_tile.png" data-caption="Tile heatmap" aria-label="放大查看 Tile heatmap"><img src="../generated/heatmap_tile.png" alt="Tile heatmap"></a>
 </figure>
 <div class="body">
 <h3>
@@ -884,13 +1147,14 @@ drawing_yh/heatmap/heatmap_tile_style/heatmap_tile_style.py
 <span>heatmap</span> <span>tile</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/heatmap_tile.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/heatmap_tile_style/heatmap_tile_style.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/heatmap_tile_style/heatmap_tile_style.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="heatmap-row-bars" data-search="heatmap-row-bars Heatmap + per-row bars Omics Heatmap z-score 热图 + 每行 top 富集条(如各 cell type GO)。 左侧行彩条 + 列块分隔，右侧横向条标注通路。 drawing_yh/heatmap/row_bars.py single-cell heatmap enrichment">
+<article class="gallery-card" id="heatmap-row-bars" data-tags="single-cell|heatmap|enrichment" data-search="heatmap-row-bars Heatmap + per-row bars Omics Heatmap z-score 热图 + 每行 top 富集条(如各 cell type GO)。 左侧行彩条 + 列块分隔，右侧横向条标注通路。 drawing_yh/heatmap/row_bars.py single-cell heatmap enrichment">
 <figure>
-<a href="../generated/heatmap_row_bars.png"><img src="../generated/heatmap_row_bars.png" alt="Heatmap + per-row bars"></a>
+<a href="../generated/heatmap_row_bars.png" class="gallery-zoom" data-lightbox="../generated/heatmap_row_bars.png" data-caption="Heatmap + per-row bars" aria-label="放大查看 Heatmap + per-row bars"><img src="../generated/heatmap_row_bars.png" alt="Heatmap + per-row bars"></a>
 </figure>
 <div class="body">
 <h3>
@@ -909,13 +1173,14 @@ Omics / Heatmap · drawing_yh/heatmap/row_bars.py
 <span>single-cell</span> <span>heatmap</span> <span>enrichment</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/heatmap_row_bars.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/row_bars.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/row_bars.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="oydeg-enrichment-heatmap" data-search="oydeg-enrichment-heatmap OY-DEG heatmap + enrichment Omics Heatmap Old vs Young DEG log2FC 热图 + 动态 gene labels + Up/Down 富集块。 输入为已整理矩阵、block、label genes 和 enrichment blocks；DEG/enrichment 计算留在分析流程。 drawing_yh/heatmap/oydeg_enrichment.py single-cell DEG enrichment">
+<article class="gallery-card" id="oydeg-enrichment-heatmap" data-tags="single-cell|DEG|enrichment" data-search="oydeg-enrichment-heatmap OY-DEG heatmap + enrichment Omics Heatmap Old vs Young DEG log2FC 热图 + 动态 gene labels + Up/Down 富集块。 输入为已整理矩阵、block、label genes 和 enrichment blocks；DEG/enrichment 计算留在分析流程。 drawing_yh/heatmap/oydeg_enrichment.py single-cell DEG enrichment">
 <figure>
-<a href="../generated/oydeg_enrichment_heatmap.png"><img src="../generated/oydeg_enrichment_heatmap.png" alt="OY-DEG heatmap + enrichment"></a>
+<a href="../generated/oydeg_enrichment_heatmap.png" class="gallery-zoom" data-lightbox="../generated/oydeg_enrichment_heatmap.png" data-caption="OY-DEG heatmap + enrichment" aria-label="放大查看 OY-DEG heatmap + enrichment"><img src="../generated/oydeg_enrichment_heatmap.png" alt="OY-DEG heatmap + enrichment"></a>
 </figure>
 <div class="body">
 <h3>
@@ -935,139 +1200,14 @@ Omics / Heatmap · drawing_yh/heatmap/oydeg_enrichment.py
 <span>single-cell</span> <span>DEG</span> <span>enrichment</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/oydeg_enrichment_heatmap.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/oydeg_enrichment.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/heatmap/oydeg_enrichment.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="dose-heatmap" data-search="dose-heatmap Dose-response heatmap Curves Dose response 药物浓度 × 组合条件矩阵。 适合筛选敏感窗口。 drawing_yh/dose_response/heatmap_with_colorbar.py dose-response heatmap">
+<article class="gallery-card" id="venn" data-tags="venn|set" data-search="venn Venn diagram Composition Set overlap 2-3 个集合交集。 集合大小悬殊时可用 equal/log 模式。 drawing_yh/venn/venn_plot.py venn set">
 <figure>
-<a href="../assets/gallery_images/dose-heatmap.png"><img src="../assets/gallery_images/dose-heatmap.png" alt="Dose-response heatmap"></a>
-</figure>
-<div class="body">
-<h3>
-Dose-response heatmap
-</h3>
-<p>
-药物浓度 × 组合条件矩阵。
-</p>
-<p>
-<em>适合筛选敏感窗口。</em>
-</p>
-<div class="gallery-meta">
-Curves / Dose response ·
-drawing_yh/dose_response/heatmap_with_colorbar.py
-</div>
-<div class="gallery-tags">
-<span>dose-response</span> <span>heatmap</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/dose-heatmap.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/dose_response/heatmap_with_colorbar.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="pie" data-search="pie Pie chart Composition Pie / Donut 少量类别的组成比例。 类别过多时优先换 bar plot。 drawing_yh/pie_chart/pie/main.py pie composition">
-<figure>
-<a href="../assets/gallery_images/pie.png"><img src="../assets/gallery_images/pie.png" alt="Pie chart"></a>
-</figure>
-<div class="body">
-<h3>
-Pie chart
-</h3>
-<p>
-少量类别的组成比例。
-</p>
-<p>
-<em>类别过多时优先换 bar plot。</em>
-</p>
-<div class="gallery-meta">
-Composition / Pie / Donut · drawing_yh/pie_chart/pie/main.py
-</div>
-<div class="gallery-tags">
-<span>pie</span> <span>composition</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/pie.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pie_chart/pie/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="donut" data-search="donut Donut chart Composition Pie / Donut 组成比例 + 中心注释。 比普通 pie 更适合放总数或标签。 drawing_yh/pie_chart/donut/main.py donut composition">
-<figure>
-<a href="../assets/gallery_images/donut.png"><img src="../assets/gallery_images/donut.png" alt="Donut chart"></a>
-</figure>
-<div class="body">
-<h3>
-Donut chart
-</h3>
-<p>
-组成比例 + 中心注释。
-</p>
-<p>
-<em>比普通 pie 更适合放总数或标签。</em>
-</p>
-<div class="gallery-meta">
-Composition / Pie / Donut · drawing_yh/pie_chart/donut/main.py
-</div>
-<div class="gallery-tags">
-<span>donut</span> <span>composition</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/donut.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pie_chart/donut/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="explode-pie" data-search="explode-pie Exploded pie Composition Pie / Donut 强调某一个组成部分。 只适合非常明确的 highlight。 drawing_yh/pie_chart/explode/main.py pie highlight">
-<figure>
-<a href="../assets/gallery_images/explode-pie.png"><img src="../assets/gallery_images/explode-pie.png" alt="Exploded pie"></a>
-</figure>
-<div class="body">
-<h3>
-Exploded pie
-</h3>
-<p>
-强调某一个组成部分。
-</p>
-<p>
-<em>只适合非常明确的 highlight。</em>
-</p>
-<div class="gallery-meta">
-Composition / Pie / Donut · drawing_yh/pie_chart/explode/main.py
-</div>
-<div class="gallery-tags">
-<span>pie</span> <span>highlight</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/explode-pie.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pie_chart/explode/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="zoom-pie" data-search="zoom-pie Zoom pie Composition Pie / Donut 大类 + 小类局部放大。 适合比例悬殊但又要展示小类。 drawing_yh/pie_chart/zoom_pie/main.py pie zoom">
-<figure>
-<a href="../assets/gallery_images/zoom-pie.png"><img src="../assets/gallery_images/zoom-pie.png" alt="Zoom pie"></a>
-</figure>
-<div class="body">
-<h3>
-Zoom pie
-</h3>
-<p>
-大类 + 小类局部放大。
-</p>
-<p>
-<em>适合比例悬殊但又要展示小类。</em>
-</p>
-<div class="gallery-meta">
-Composition / Pie / Donut · drawing_yh/pie_chart/zoom_pie/main.py
-</div>
-<div class="gallery-tags">
-<span>pie</span> <span>zoom</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/zoom-pie.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/pie_chart/zoom_pie/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="venn" data-search="venn Venn diagram Composition Set overlap 2-3 个集合交集。 集合大小悬殊时可用 equal/log 模式。 drawing_yh/venn/venn_plot.py venn set">
-<figure>
-<a href="../generated/venn_diagram.png"><img src="../generated/venn_diagram.png" alt="Venn diagram"></a>
+<a href="../generated/venn_diagram.png" class="gallery-zoom" data-lightbox="../generated/venn_diagram.png" data-caption="Venn diagram" aria-label="放大查看 Venn diagram"><img src="../generated/venn_diagram.png" alt="Venn diagram"></a>
 </figure>
 <div class="body">
 <h3>
@@ -1086,115 +1226,14 @@ Composition / Set overlap · drawing_yh/venn/venn_plot.py
 <span>venn</span> <span>set</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/venn_diagram.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/venn/venn_plot.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/venn/venn_plot.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="dose-curve" data-search="dose-curve Dose-response curve Curves Dose / enzyme 药物浓度-效应曲线。 适合 IC50/viability 展示。 drawing_yh/dose_response/main.py curve dose-response">
+<article class="gallery-card" id="hub-spoke" data-tags="network|TF" data-search="hub-spoke Hub-spoke network Network Flow / relation 中心 TF / ligand 与 target/cell type 的辐射网络。 适合展示一个核心节点的调控范围。 drawing_yh/network/hub_spoke.py network TF">
 <figure>
-<a href="../assets/gallery_images/dose-curve.png"><img src="../assets/gallery_images/dose-curve.png" alt="Dose-response curve"></a>
-</figure>
-<div class="body">
-<h3>
-Dose-response curve
-</h3>
-<p>
-药物浓度-效应曲线。
-</p>
-<p>
-<em>适合 IC50/viability 展示。</em>
-</p>
-<div class="gallery-meta">
-Curves / Dose / enzyme · drawing_yh/dose_response/main.py
-</div>
-<div class="gallery-tags">
-<span>curve</span> <span>dose-response</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/dose-curve.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/dose_response/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="michaelis-menten" data-search="michaelis-menten Michaelis-Menten curve Curves Dose / enzyme 酶动力学 Vmax/Km 曲线。 适合反应速率拟合。 drawing_yh/michaelis_menten/MM_curve.py curve enzyme">
-<figure>
-<a href="../assets/gallery_images/michaelis-menten.png"><img src="../assets/gallery_images/michaelis-menten.png" alt="Michaelis-Menten curve"></a>
-</figure>
-<div class="body">
-<h3>
-Michaelis-Menten curve
-</h3>
-<p>
-酶动力学 Vmax/Km 曲线。
-</p>
-<p>
-<em>适合反应速率拟合。</em>
-</p>
-<div class="gallery-meta">
-Curves / Dose / enzyme · drawing_yh/michaelis_menten/MM_curve.py
-</div>
-<div class="gallery-tags">
-<span>curve</span> <span>enzyme</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/michaelis-menten.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/michaelis_menten/MM_curve.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="chord" data-search="chord Chord diagram Network Flow / relation 有向加权网络，如细胞通讯 sender → receiver。 ribbon 宽度表示权重，颜色跟 sender 对齐。 drawing_yh/chord/main.py network chord">
-<figure>
-<a href="../generated/chord_diagram.png"><img src="../generated/chord_diagram.png" alt="Chord diagram"></a>
-</figure>
-<div class="body">
-<h3>
-Chord diagram
-</h3>
-<p>
-有向加权网络，如细胞通讯 sender → receiver。
-</p>
-<p>
-<em>ribbon 宽度表示权重，颜色跟 sender 对齐。</em>
-</p>
-<div class="gallery-meta">
-Network / Flow / relation · drawing_yh/chord/main.py
-</div>
-<div class="gallery-tags">
-<span>network</span> <span>chord</span>
-</div>
-<div class="gallery-links">
-<a href="../generated/chord_diagram.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/chord/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="lr-chord-panel" data-search="lr-chord-panel LR chord panel Network Flow / relation 配体-受体弦图的横向多面板比较。 共享 legend、可选 rescue 灰边、边编号和方向色，适合 aging / intervention 对照。 drawing_yh/chord/main.py network chord ligand-receptor panel">
-<figure>
-<a href="../generated/lr_chord_panel.png"><img src="../generated/lr_chord_panel.png" alt="LR chord panel"></a>
-</figure>
-<div class="body">
-<h3>
-LR chord panel
-</h3>
-<p>
-配体-受体弦图的横向多面板比较。
-</p>
-<p>
-<em>共享 legend、可选 rescue 灰边、边编号和方向色，适合 aging /
-intervention 对照。</em>
-</p>
-<div class="gallery-meta">
-Network / Flow / relation · drawing_yh/chord/main.py
-</div>
-<div class="gallery-tags">
-<span>network</span> <span>chord</span> <span>ligand-receptor</span>
-<span>panel</span>
-</div>
-<div class="gallery-links">
-<a href="../generated/lr_chord_panel.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/chord/main.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="hub-spoke" data-search="hub-spoke Hub-spoke network Network Flow / relation 中心 TF / ligand 与 target/cell type 的辐射网络。 适合展示一个核心节点的调控范围。 drawing_yh/network/hub_spoke.py network TF">
-<figure>
-<a href="../generated/hub_spoke.png"><img src="../generated/hub_spoke.png" alt="Hub-spoke network"></a>
+<a href="../generated/hub_spoke.png" class="gallery-zoom" data-lightbox="../generated/hub_spoke.png" data-caption="Hub-spoke network" aria-label="放大查看 Hub-spoke network"><img src="../generated/hub_spoke.png" alt="Hub-spoke network"></a>
 </figure>
 <div class="body">
 <h3>
@@ -1213,13 +1252,14 @@ Network / Flow / relation · drawing_yh/network/hub_spoke.py
 <span>network</span> <span>TF</span>
 </div>
 <div class="gallery-links">
-<a href="../generated/hub_spoke.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/network/hub_spoke.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/network/hub_spoke.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
-<article class="gallery-card" id="tissue-icons" data-search="tissue-icons Tissue / species icons Utility Assets 报告和组合图里的组织/物种图标。 用于 legend、schematic 或 atlas overview。 drawing_yh/icon/generate_missing_icons.py icon utility">
+<article class="gallery-card" id="tissue-icons" data-tags="icon|utility" data-search="tissue-icons Tissue / species icons Utility Assets 报告和组合图里的组织/物种图标。 用于 legend、schematic 或 atlas overview。 drawing_yh/icon/generate_missing_icons.py icon utility">
 <figure>
-<a href="../assets/gallery_images/tissue-icons.png"><img src="../assets/gallery_images/tissue-icons.png" alt="Tissue / species icons"></a>
+<a href="../assets/gallery_images/tissue-icons.png" class="gallery-zoom" data-lightbox="../assets/gallery_images/tissue-icons.png" data-caption="Tissue / species icons" aria-label="放大查看 Tissue / species icons"><img src="../assets/gallery_images/tissue-icons.png" alt="Tissue / species icons"></a>
 </figure>
 <div class="body">
 <h3>
@@ -1238,34 +1278,8 @@ Utility / Assets · drawing_yh/icon/generate_missing_icons.py
 <span>icon</span> <span>utility</span>
 </div>
 <div class="gallery-links">
-<a href="../assets/gallery_images/tissue-icons.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/icon/generate_missing_icons.py">源码/示例</a>
-</div>
-</div>
-</article>
-<article class="gallery-card" id="flat-cell-schematic" data-search="flat-cell-schematic Flat cell schematic Utility Assets 亚细胞定位、细胞器分布和蛋白定位总览。 可编辑 SVG + placement 列表；可控制细胞器数量、位置、大小和旋转，并附锚点与素材许可。 drawing_yh/cell_schematic/__init__.py cell organelle localization schematic">
-<figure>
-<a href="../assets/gallery_images/flat-cell-schematic.png"><img src="../assets/gallery_images/flat-cell-schematic.png" alt="Flat cell schematic"></a>
-</figure>
-<div class="body">
-<h3>
-Flat cell schematic
-</h3>
-<p>
-亚细胞定位、细胞器分布和蛋白定位总览。
-</p>
-<p>
-<em>可编辑 SVG + placement
-列表；可控制细胞器数量、位置、大小和旋转，并附锚点与素材许可。</em>
-</p>
-<div class="gallery-meta">
-Utility / Assets · drawing_yh/cell_schematic/__init__.py
-</div>
-<div class="gallery-tags">
-<span>cell</span> <span>organelle</span> <span>localization</span>
-<span>schematic</span>
-</div>
-<div class="gallery-links">
-<a href="../assets/gallery_images/flat-cell-schematic.png">原图</a><a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/cell_schematic/__init__.py">源码/示例</a>
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/icon/generate_missing_icons.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
 </div>
 </div>
 </article>
@@ -1274,6 +1288,51 @@ Utility / Assets · drawing_yh/cell_schematic/__init__.py
 No results
 </p>
 </main>
+<div class="lightbox" id="gallery-lightbox" hidden role="dialog" aria-modal="true" aria-label="Image preview">
+  <button type="button" class="lightbox-close" data-lightbox-close aria-label="关闭图片预览"><span class="x" aria-hidden="true">&times;</span>关闭</button>
+  <img alt="" data-lightbox-img>
+  <div class="lightbox-caption" data-lightbox-caption></div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var box = document.getElementById('gallery-lightbox');
+  if (!box) return;
+  var img = box.querySelector('[data-lightbox-img]');
+  var cap = box.querySelector('[data-lightbox-caption]');
+  function open(src, caption) {
+    // 基础模板的 document 级 IMG 监听会额外造一个无关闭按钮的 .img-lightbox(99999)，
+    // 若已存在先清掉，避免它盖在本灯箱上面。
+    document.querySelectorAll('.img-lightbox').forEach(function (m) { m.remove(); });
+    img.src = src;
+    img.alt = caption || '';
+    if (cap) cap.textContent = caption || '';
+    box.hidden = false;
+    document.body.classList.add('lightbox-open');
+  }
+  function close() {
+    box.hidden = true;
+    img.removeAttribute('src');
+    document.body.classList.remove('lightbox-open');
+  }
+  document.querySelectorAll('[data-lightbox]').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      // 掐断基础模板的 document 级 click（否则它再造一个无关闭按钮的 .img-lightbox 盖住本灯箱）
+      ev.stopPropagation();
+      open(a.getAttribute('data-lightbox'), a.getAttribute('data-caption'));
+    });
+  });
+  box.addEventListener('click', function (ev) {
+    // 灯箱内的点击（含点图）不再冒泡到 document，避免触发基础模板的放大遮罩
+    ev.stopPropagation();
+    if (ev.target === box || ev.target.closest('[data-lightbox-close]')) close();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !box.hidden) close();
+  });
+});
+</script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('[data-gallery-search]').forEach(function (box) {
@@ -1282,20 +1341,52 @@ document.addEventListener('DOMContentLoaded', function () {
     var cards = Array.prototype.slice.call(main.querySelectorAll('.gallery-card'));
     var empty = main.querySelector('[data-gallery-empty]');
     var count = box.querySelector('[data-gallery-count]');
+    var chips = Array.prototype.slice.call(box.querySelectorAll('.tag-chip[data-tag]'));
+    var clearBtn = box.querySelector('[data-tag-clear]');
+    var active = [];
+
     function normalize(value) {
       return (value || '').toLowerCase().trim();
+    }
+    function cardTags(card) {
+      var raw = card.getAttribute('data-tags') || '';
+      return raw ? raw.split('|') : [];
     }
     function applyFilter() {
       var query = normalize(input.value);
       var shown = 0;
       cards.forEach(function (card) {
         var text = normalize(card.getAttribute('data-search') || card.textContent);
-        var matched = !query || text.indexOf(query) !== -1;
+        var byText = !query || text.indexOf(query) !== -1;
+        var tags = cardTags(card);
+        var byTag = active.every(function (t) { return tags.indexOf(t) !== -1; });
+        var matched = byText && byTag;
         card.hidden = !matched;
         if (matched) shown += 1;
       });
       if (empty) empty.hidden = shown !== 0;
-      if (count) count.textContent = query ? shown + ' / ' + cards.length + ' examples' : cards.length + ' examples';
+      var suffix = (query || active.length) ? shown + ' / ' + cards.length + ' examples'
+                                            : cards.length + ' examples';
+      if (count) count.textContent = suffix;
+
+      chips.forEach(function (chip) {
+        var on = active.indexOf(chip.getAttribute('data-tag')) !== -1;
+        chip.classList.toggle('active', on);
+        chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      if (clearBtn) clearBtn.classList.toggle('active', active.length === 0);
+    }
+
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var tag = chip.getAttribute('data-tag');
+        var i = active.indexOf(tag);
+        if (i === -1) { active.push(tag); } else { active.splice(i, 1); }
+        applyFilter();
+      });
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () { active = []; applyFilter(); });
     }
     input.addEventListener('input', applyFilter);
     input.addEventListener('search', applyFilter);
@@ -1347,12 +1438,22 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 document.addEventListener('click', function (e) {
   if (e.target.tagName !== 'IMG' || e.target.closest('.img-toolbar')) return;
+  // 已有遮罩就不再叠加（原来连点会创建多层，关掉一层还剩一层）
+  if (document.querySelector('.img-lightbox')) return;
   var m = document.createElement('div');
   m.className = 'img-lightbox';
   var img = document.createElement('img');
   img.src = e.target.src;
   img.alt = e.target.alt || '';
   m.appendChild(img);
+  // 显式关闭按钮：色块上点哪都能关，但用户需要一个看得见的出口
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'img-lightbox-close';
+  btn.setAttribute('aria-label', '关闭');
+  btn.textContent = '× 关闭';
+  btn.addEventListener('click', function (ev) { ev.stopPropagation(); m.remove(); });
+  m.appendChild(btn);
   m.addEventListener('click', function () { m.remove(); });
   document.body.appendChild(m);
 });

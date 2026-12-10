@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Iterable, Optional, Union
 
 
-SVG_DPI = 72                # SVG 必须 72 才能 font_size × 72/dpi = 1:1
+SVG_DPI = 288               # 文字/路径仍矢量；内嵌位图(图标)按 4x 像素保存，放大不糊
 PNG_DPI = 300               # PNG 印刷质量;期刊普遍要求 ≥ 300
 
 # 这套 metadata 让导出的 PDF/PNG 不带 matplotlib + 系统签名,期刊提交友好
@@ -22,7 +22,7 @@ _CLEAN_METADATA = {'Creator': None, 'Producer': None}
 
 
 def _dpi_for_suffix(suffix: str, dpi: Optional[int]) -> Optional[int]:
-    """根据扩展名挑 dpi:`.svg` → 72,`.pdf` → None(矢量),其它 → 用户给的或 300。"""
+    """根据扩展名挑 dpi:`.svg` → 288(内嵌位图 4x),`.pdf` → None(矢量),其它 → 用户给的或 300。"""
     if dpi is not None:
         return dpi
     s = suffix.lower()

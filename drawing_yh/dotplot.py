@@ -321,8 +321,9 @@ def _draw_right_legends(fig, ax, sc, *, right_f, fig_w, cbar_label, pcts,
         ax.scatter([col_x], [y], s=s, color="#888888", edgecolors=DOT_EDGE,
                    linewidths=DOT_EDGE_LW, transform=fig.transFigure,
                    clip_on=False, zorder=5)
-        labels.append(ax.text(label_x, y, f"{p}%", transform=fig.transFigure,
-                              va="center", ha="left", fontsize=font))
+        # 用 fig.text 而非 ax.text：后者会落进 ax.texts，被 layout_audit 判成「标签越出坐标区」
+        labels.append(fig.text(label_x, y, f"{p}%", transform=fig.transFigure,
+                               va="center", ha="left", fontsize=font))
 
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()

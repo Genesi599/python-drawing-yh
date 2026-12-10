@@ -42,7 +42,18 @@ from drawing_yh import (
     venn_diagram,
 )
 from drawing_yh.chord import chord_diagram, lr_role_chord_panel
+from drawing_yh.compartment_umap import compartment_umap
+from drawing_yh.lollipop import lollipop_plot
 from drawing_yh.network import hub_spoke
+from drawing_yh.heatmap.enrichment_dotplot import plot_enrichment_dotplot
+from drawing_yh.heatmap.heatmap_clustered import clustermap_annot
+from drawing_yh.heatmap.rescue_arrow import (
+    plot_rescue_arrow_heatmap,
+    plot_staircase_rescue_heatmap,
+)
+from drawing_yh.proportion_strip import fraction_by_age_figure
+from drawing_yh.tile_heatmap import tile_heatmap
+from drawing_yh.umap_overlay import umap_value_panels
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -690,6 +701,38 @@ def generate_feature_plot() -> Path:
     return out
 
 
+def generate_compartment_umap() -> Path:
+    """Compartment / lineage UMAP：虚线 gap-filled 域 + 域内标签 + 右侧编号图例。
+
+    对齐示例源码 drawing_yh/single-cell/compartment_umap/main.py。
+    """
+    rng = np.random.default_rng(7)
+    comps = ["Neuron", "Glia", "Ciliary epithelium", "Vascular-stromal",
+             "Melanocyte", "RPE", "Immune"]
+    colors = {"Neuron": "#1e8dab", "Glia": "#b6f77c", "Ciliary epithelium": "#2a9d8f",
+              "Vascular-stromal": "#f77c87", "Melanocyte": "#a07cf7",
+              "RPE": "#7cf7a0", "Immune": "#f77cd0"}
+    centers = [(0.0, 0.0), (2.6, 2.4), (4.0, 1.6), (2.2, -1.2),
+               (3.6, -1.9), (0.4, 2.2), (1.4, -2.2)]
+    coords, labels = [], []
+    for comp, (x, y) in zip(comps, centers):
+        n = int(rng.integers(180, 420))
+        coords.append(rng.normal([x, y], 0.42, size=(n, 2)))
+        labels += [comp] * n
+
+    out = GEN / "compartment_umap.png"
+    fig, ax, info = compartment_umap(
+        np.vstack(coords), labels,
+        order=comps, colors=colors,
+        figsize=(6.4, 4.0),
+        title="Biological compartments",
+        label_offsets={"Immune": (0.0, 0.15)},
+    )
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
 def generate_heatmap_row_bars() -> Path:
     from drawing_yh import heatmap_with_row_bars
 
@@ -865,36 +908,230 @@ def generate_enrichment_updown() -> Path:
     return out
 
 
+def _safe_generate(name: str, fn):
+    """单条示例生成失败时跳过，不中断整份 gallery 构建。
+
+    历史资源缺失（如 enrichment_bar/data 下的 csv 不在 checkout）曾让整份
+    build_gallery 崩掉，新模板因此进不了 gallery（2026-12-10 修）。
+    """
+    try:
+        return fn()
+    except Exception as exc:  # noqa: BLE001
+        print(f"[gallery] skip {name}: {type(exc).__name__}: {exc}")
+        return None
+
+
+def generate_enrichment_dotplot() -> Path:
+    """富集 bubble dotplot：term × 亚群，颜色=-log10(padj)，大小=hits。"""
+    rng = np.random.default_rng(41)
+    subtypes = ["Kupffer", "Monocyte", "cDC2", "T cell"]
+    terms = ["Lysosome", "Phagosome", "Antigen processing", "Cytokine signaling",
+             "Oxidative phosphorylation", "Apoptosis", "Cell cycle", "Complement"]
+    rows = []
+    for t in terms:
+        for s in subtypes:
+            hits = int(rng.integers(4, 28))
+            rows.append({
+                "subtype": s, "Term": t,
+                "Adjusted P-value": float(rng.uniform(1e-6, 0.2)),
+                "hits": hits, "term_size": int(rng.integers(40, 260)),
+                "Genes": ",".join(f"G{i}" for i in range(min(hits, 6))),
+            })
+    df = pd.DataFrame(rows)
+    out = GEN / "enrichment_dotplot.png"
+    res = plot_enrichment_dotplot(df, columns=subtypes, top_terms=8,
+                                  title="Pathway enrichment")
+    if res is None:
+        raise RuntimeError("plot_enrichment_dotplot returned None")
+    fig, _ax = res
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def generate_clustermap_annot() -> Path:
+    """带格内值标注 + 行/列色块的聚类热图。"""
+    rng = np.random.default_rng(43)
+    genes = [f"Gene{i}" for i in range(1, 13)]
+    samples = ["Y1", "Y2", "Y3", "O1", "O2", "O3"]
+    z = pd.DataFrame(rng.normal(0, 1, (len(genes), len(samples))),
+                     index=genes, columns=samples)
+    grp = ["#4C72B0"] * 3 + ["#DD8452"] * 3   # col_colors 需颜色，不是分组名
+    out = GEN / "clustermap_annot.png"
+    fig = clustermap_annot(z, z, col_colors=grp, row_cluster=True,
+                           col_cluster=False, annot_fmt=".1f",
+                           title="Clustermap with in-cell values",
+                           cbar_label="z-score")
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close("all")
+    return out
+
+
+def _rescue_demo_df() -> pd.DataFrame:
+    genes = ["Saa3", "Nid1", "Il16", "Cdkn1a", "Tgfb1", "Ccl2"]
+    ctxs = ["Liver", "Spleen", "Kidney"]
+    rows = []
+    for g in genes:
+        for c in ctxs:
+            rows.append({
+                "gene": g, "context": c,
+                "aging_lfc": float(np.random.default_rng(7).normal(1.2, 0.8)),
+                "rescue_lfc": float(np.random.default_rng(11).normal(-1.0, 0.7)),
+                "aging_padj": 1e-4, "rescue_padj": 1e-3, "n": 5,
+            })
+    return pd.DataFrame(rows)
+
+
+def generate_rescue_arrow_heatmap() -> Path:
+    """配对箭头 rescue 热图（aging vs rescue 双向）。"""
+    df = _rescue_demo_df()
+    out = GEN / "rescue_arrow_heatmap.png"
+    res = plot_rescue_arrow_heatmap(
+        df, row="gene", column="context",
+        aging_lfc="aging_lfc", rescue_lfc="rescue_lfc",
+        aging_padj="aging_padj", rescue_padj="rescue_padj", count="n",
+        title="Rescue arrows", xlabel="Tissue", ylabel="Gene",
+    )
+    fig = res[0] if isinstance(res, tuple) else res
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close("all")
+    return out
+
+
+def generate_rescue_staircase_heatmap() -> Path:
+    """阶梯式 rescue 热图（多 panel 按上/下排）。"""
+    df = _rescue_demo_df()
+    df["panel"] = np.where(df["aging_lfc"] > 0, "Up with age", "Down with age")
+    out = GEN / "rescue_staircase_heatmap.png"
+    res = plot_staircase_rescue_heatmap(
+        df, row="gene", column="context", panel="panel",
+        aging_lfc="aging_lfc", rescue_lfc="rescue_lfc",
+        aging_padj="aging_padj", rescue_padj="rescue_padj", count="n",
+        title="Staircase rescue", xlabel="Tissue", ylabel="Gene",
+    )
+    fig = res[0] if isinstance(res, tuple) else res
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close("all")
+    return out
+
+
+def generate_lollipop() -> Path:
+    """横向 lollipop：带符号效应量排序。"""
+    rng = np.random.default_rng(47)
+    vals = pd.Series(rng.normal(0, 1.4, 18),
+                     index=[f"Term{i}" for i in range(1, 19)])
+    out = GEN / "lollipop.png"
+    res = lollipop_plot(vals, xlabel="Mean effect (old − young)", ylabel="")
+    fig = res[0] if isinstance(res, tuple) else res
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def generate_fraction_by_age() -> Path:
+    """Young/Old 比例箱线 + 逐样本散点。"""
+    rng = np.random.default_rng(53)
+    rows = []
+    for lab in ["B cell", "Plasma", "Myeloid", "T cell"]:
+        for age in ("Young", "Old"):
+            for _ in range(7):
+                rows.append({"age_stage": age, "label": lab,
+                             "fraction": float(np.clip(rng.normal(
+                                 0.18 if age == "Young" else 0.24, 0.05), 0.01, 0.6))})
+    df = pd.DataFrame(rows)
+    # 该函数内部用 save_fig 落盘，返回 outbase（Path），不回 fig
+    base = GEN / "fraction_by_age"
+    fraction_by_age_figure(
+        df, ["B cell", "Plasma", "Myeloid", "T cell"],
+        title="Immune fraction by age", ylabel="Fraction of cells",
+        outbase=base, fig_h=3.0,
+    )
+    plt.close("all")
+    return base.with_suffix(".png")
+
+
+def generate_tile_heatmap() -> Path:
+    """TF 风格方形 tile 热图（可叠显著性）。"""
+    rng = np.random.default_rng(59)
+    tf = [f"TF{i}" for i in range(1, 9)]
+    cl = ["C1", "C2", "C3", "C4", "C5"]
+    mat = pd.DataFrame(rng.normal(0, 1, (len(tf), len(cl))), index=tf, columns=cl)
+    pv = pd.DataFrame(rng.uniform(0, 0.2, mat.shape), index=tf, columns=cl)
+    out = GEN / "tile_heatmap.png"
+    res = tile_heatmap(mat, pvalue_matrix=pv, title="TF activity (square tiles)",
+                       ylabel="TF", cbar_label="scaled activity")
+    fig = res[0] if isinstance(res, tuple) else res
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close("all")
+    return out
+
+
+def generate_umap_value_panels() -> Path:
+    """多 panel UMAP 数值叠加（DA / log2FC），带右侧质心编号键。"""
+    rng = np.random.default_rng(61)
+    pops = ["Pop A", "Pop B", "Pop C"]
+    centers = [(-2.0, 0.5), (1.5, 1.8), (1.0, -1.8)]
+    x, y, lab, val = [], [], [], []
+    for p, (cx, cy) in zip(pops, centers):
+        n = 320
+        x.append(rng.normal(cx, 0.55, n))
+        y.append(rng.normal(cy, 0.55, n))
+        lab += [p] * n
+        val.append(rng.normal(0, 0.8, n))
+    panels = [{
+        "x": np.concatenate(x), "y": np.concatenate(y),
+        "cell_values": np.concatenate(val), "cell_labels": np.array(lab),
+        "title": "Aging log2FC",
+    }]
+    out = GEN / "umap_value_panels.png"
+    res = umap_value_panels(panels, ncols=1, panel_w=4.6, panel_h=3.4,
+                            cbar_label="log2FC (old / young)")
+    fig = res[0] if isinstance(res, tuple) else res
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close("all")
+    return out
+
+
 def generate_all() -> dict[str, Path]:
     GEN.mkdir(parents=True, exist_ok=True)
-    return {
-        "volcano_gene_rails": generate_volcano_gene_rails(),
-        "box_plot": generate_box_plot(),
-        "scatter_linear_fit": generate_scatter_linear_fit(),
-        "bubble_plot": generate_bubble_plot(),
-        "rank_plot": generate_rank_plot(),
-        "heatmap_tile": generate_heatmap_tile(),
-        "pca_score": generate_pca_plot(),
-    "pca_iqr_outlier_screen": generate_pca_iqr_outlier_screen(),
-    "missingness_matrix": generate_missingness_matrix(),
-    "da_dot_summary": generate_da_dot_summary(),
-        "pca_centroid_guides": generate_pca_centroid_guides(),
-        "grouped_stack_bar": generate_grouped_stack_bar(),
-        "grouped_hbar": generate_grouped_hbar(),
-        "enrichment_updown": generate_enrichment_updown(),
-        "hist_panel": generate_hist_panel(),
-        "bubble_colorbar": generate_bubble_colorbar(),
-        "threshold_scatter": generate_threshold_scatter(),
-        "marker_dotplot": generate_marker_dotplot(),
-        "feature_plot": generate_feature_plot(),
-        "heatmap_row_bars": generate_heatmap_row_bars(),
-        "oydeg_enrichment_heatmap": generate_oydeg_enrichment_heatmap(),
-        "dumbbell": generate_dumbbell(),
-        "venn_diagram": generate_venn(),
-        "chord_diagram": generate_chord(),
-        "lr_chord_panel": generate_lr_chord_panel(),
-        "hub_spoke": generate_hub_spoke(),
+    _raw = {
+        "volcano_gene_rails": _safe_generate("volcano_gene_rails", generate_volcano_gene_rails),
+        "box_plot": _safe_generate("box_plot", generate_box_plot),
+        "scatter_linear_fit": _safe_generate("scatter_linear_fit", generate_scatter_linear_fit),
+        "bubble_plot": _safe_generate("bubble_plot", generate_bubble_plot),
+        "rank_plot": _safe_generate("rank_plot", generate_rank_plot),
+        "heatmap_tile": _safe_generate("heatmap_tile", generate_heatmap_tile),
+        "pca_score": _safe_generate("pca_score", generate_pca_plot),
+    "pca_iqr_outlier_screen": _safe_generate("pca_iqr_outlier_screen", generate_pca_iqr_outlier_screen),
+    "missingness_matrix": _safe_generate("missingness_matrix", generate_missingness_matrix),
+    "da_dot_summary": _safe_generate("da_dot_summary", generate_da_dot_summary),
+        "pca_centroid_guides": _safe_generate("pca_centroid_guides", generate_pca_centroid_guides),
+        "grouped_stack_bar": _safe_generate("grouped_stack_bar", generate_grouped_stack_bar),
+        "grouped_hbar": _safe_generate("grouped_hbar", generate_grouped_hbar),
+        "enrichment_updown": _safe_generate("enrichment_updown", generate_enrichment_updown),
+        "hist_panel": _safe_generate("hist_panel", generate_hist_panel),
+        "bubble_colorbar": _safe_generate("bubble_colorbar", generate_bubble_colorbar),
+        "threshold_scatter": _safe_generate("threshold_scatter", generate_threshold_scatter),
+        "marker_dotplot": _safe_generate("marker_dotplot", generate_marker_dotplot),
+        "feature_plot": _safe_generate("feature_plot", generate_feature_plot),
+        "compartment_umap": _safe_generate("compartment_umap", generate_compartment_umap),
+        "enrichment_dotplot": _safe_generate("enrichment_dotplot", generate_enrichment_dotplot),
+        "clustermap_annot": _safe_generate("clustermap_annot", generate_clustermap_annot),
+        "rescue_arrow_heatmap": _safe_generate("rescue_arrow_heatmap", generate_rescue_arrow_heatmap),
+        "rescue_staircase_heatmap": _safe_generate("rescue_staircase_heatmap", generate_rescue_staircase_heatmap),
+        "lollipop": _safe_generate("lollipop", generate_lollipop),
+        "fraction_by_age": _safe_generate("fraction_by_age", generate_fraction_by_age),
+        "tile_heatmap": _safe_generate("tile_heatmap", generate_tile_heatmap),
+        "umap_value_panels": _safe_generate("umap_value_panels", generate_umap_value_panels),
+        "heatmap_row_bars": _safe_generate("heatmap_row_bars", generate_heatmap_row_bars),
+        "oydeg_enrichment_heatmap": _safe_generate("oydeg_enrichment_heatmap", generate_oydeg_enrichment_heatmap),
+        "dumbbell": _safe_generate("dumbbell", generate_dumbbell),
+        "venn_diagram": _safe_generate("venn_diagram", generate_venn),
+        "chord_diagram": _safe_generate("chord_diagram", generate_chord),
+        "lr_chord_panel": _safe_generate("lr_chord_panel", generate_lr_chord_panel),
+        "hub_spoke": _safe_generate("hub_spoke", generate_hub_spoke),
     }
+    return {k: v for k, v in _raw.items() if v is not None}
 
 
 def build_examples(generated: dict[str, Path]) -> list[Example]:
@@ -903,65 +1140,85 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("bar-horizontal", "Quantitative", "Bar", "Horizontal bar", p / "bar/horizontal/fig.png", p / "bar/horizontal/main.py", "排序比较、top-N 指标、富集结果横向展示。", "适合标签较长的类别。", ("bar", "ranking")),
         Example("bar-circular", "Quantitative", "Bar", "Circular bar", p / "bar/circle/test.png", p / "bar/circle/main.py", "周期性或环形排列的类别值。", "视觉更强，适合少量类别。", ("bar", "radial")),
         Example("bar-enrichment", "Quantitative", "Bar", "Enrichment bar", p / "bar/enrichment_bar/figure/My_GO_KEGG_combo.png", p / "bar/enrichment_bar/enrichment_bar.py", "GO / KEGG / Reactome 富集结果。", "通常用 -log10(FDR) 或 enrichment score 排序。", ("bar", "enrichment")),
-        Example("bar-enrichment-updown", "Quantitative", "Bar", "Up/down enrichment bars", generated["enrichment_updown"], p / "bar/enrichment_bar/enrichment_bar.py", "同一套富集结果按方向分上下两栏（如随龄升高 / 降低的代谢物通路），条内标 term 与命中分子。", "输入 up / down 两个表（含 Term、P-value、Genes 列）；横轴 -log10(p)；两栏 x 轴需调用方对齐（ax.set_xlim 同值）；字号 8 pt 由包内常量提供。", ("bar", "enrichment", "up-down", "pathway")),
+        Example("bar-enrichment-updown", "Quantitative", "Bar", "Up/down enrichment bars", generated.get("enrichment_updown"), p / "bar/enrichment_bar/enrichment_bar.py", "同一套富集结果按方向分上下两栏（如随龄升高 / 降低的代谢物通路），条内标 term 与命中分子。", "输入 up / down 两个表（含 Term、P-value、Genes 列）；横轴 -log10(p)；两栏 x 轴需调用方对齐（ax.set_xlim 同值）；字号 8 pt 由包内常量提供。", ("bar", "enrichment", "up-down", "pathway")),
         Example("bar-waterfall", "Quantitative", "Bar", "Waterfall", p / "bar/waterfall/waterfall.png", p / "bar/waterfall/waterfall.py", "按方向和幅度排序的连续变化。", "适合展示个体、基因或通路的正负变化。", ("bar", "waterfall")),
-        Example("bar-grouped-stacked", "Quantitative", "Bar", "Grouped + stacked bar", generated["grouped_stack_bar"], p / "bar/__init__.py", "按类别分组（如 POS / NEG）、组内并排两种集合、每种集合再按方向堆叠的计数图。", "full = 实心、robust = 斜纹；柱顶自动标总数与 up/down 拆分，不用手写 text。", ("bar", "stacked", "count")),
-        Example("bar-grouped-horizontal", "Quantitative", "Bar", "Grouped horizontal bar", generated["grouped_hbar"], p / "bar/__init__.py", "富集 fold、指标对比等横向分组条，可高亮唯一显著项。", "highlight 掩码把显著条改色并加图例；流式注释 q 值写在条尾。", ("bar", "enrichment", "horizontal")),
-        Example("box-plot", "Quantitative", "Distribution", "Box plot + sample points", generated["box_plot"], p / "box_plot/__init__.py", "组间分布与离散程度，叠加每个观测。", "箱体在中层、散点在下层，箱不被点遮挡；同一函数也支持「一样本一箱」的 profile 布局（xticks_hidden=True）。", ("box", "distribution")),
-        Example("hist-distribution", "Quantitative", "Distribution", "Histogram", generated["hist_panel"], p / "histogram/__init__.py", "单变量分布（QC CV、检出率、feature 计数等）。", "可选阈值参考线与图内注记；hist_grid 并列多面板共享样式。", ("histogram", "distribution", "qc")),
+        Example("bar-grouped-stacked", "Quantitative", "Bar", "Grouped + stacked bar", generated.get("grouped_stack_bar"), p / "bar/__init__.py", "按类别分组（如 POS / NEG）、组内并排两种集合、每种集合再按方向堆叠的计数图。", "full = 实心、robust = 斜纹；柱顶自动标总数与 up/down 拆分，不用手写 text。", ("bar", "stacked", "count")),
+        Example("bar-grouped-horizontal", "Quantitative", "Bar", "Grouped horizontal bar", generated.get("grouped_hbar"), p / "bar/__init__.py", "富集 fold、指标对比等横向分组条，可高亮唯一显著项。", "highlight 掩码把显著条改色并加图例；流式注释 q 值写在条尾。", ("bar", "enrichment", "horizontal")),
+        Example("box-plot", "Quantitative", "Distribution", "Box plot + sample points", generated.get("box_plot"), p / "box_plot/__init__.py", "组间分布与离散程度，叠加每个观测。", "箱体在中层、散点在下层，箱不被点遮挡；同一函数也支持「一样本一箱」的 profile 布局（xticks_hidden=True）。", ("box", "distribution")),
+        Example("hist-distribution", "Quantitative", "Distribution", "Histogram", generated.get("hist_panel"), p / "histogram/__init__.py", "单变量分布（QC CV、检出率、feature 计数等）。", "可选阈值参考线与图内注记；hist_grid 并列多面板共享样式。", ("histogram", "distribution", "qc")),
         Example("violin-plot", "Quantitative", "Distribution", "Violin plot", p / "violin_plot/violin.png", p / "violin_plot/violin_function.py", "连续变量的密度分布。", "比 box plot 更突出分布形状。", ("violin", "distribution")),
-        Example("scatter-linear", "Quantitative", "Scatter", "Scatter + linear fit", generated["scatter_linear_fit"], OUT / "build_gallery.py", "年龄相关、相关性、回归趋势。", "点表示样本，线表示拟合趋势。", ("scatter", "correlation")),
-        Example("scatter-threshold", "Quantitative", "Scatter", "Scatter + threshold highlight", generated["threshold_scatter"], p / "scatter/threshold_scatter.py", "效应量 × 重要性（如 log2FC × PLS-DA VIP）、任意双连续分数 + 阈值规则。", "highlight 掩码决定强调点，vlines/hlines 画阈值虚线；y 轴不是 -log10 p 时用它（火山图仍用 volcano 模板）。", ("scatter", "threshold", "effect")),
-        Example("bubble-plot", "Quantitative", "Scatter", "Bubble plot", generated["bubble_plot"], OUT / "build_gallery.py", "二维类别矩阵 + 第三变量大小。", "颜色和气泡大小可同时编码。", ("bubble", "matrix")),
-        Example("bubble-colorbar", "Quantitative", "Scatter", "Bubble + continuous colorbar", generated["bubble_colorbar"], p / "bubble/bubble_plot.py", "类别 × 类别的矩阵点图 + 连续色标（如 -log10 p）。", "bubble_plot(colorbar={...}) 在轴下方预留色条带；xtick_rotation=0 支持两行横排列名。", ("bubble", "colorbar", "dot")),
-        Example("rank-plot", "Quantitative", "Scatter", "Rank plot", generated["rank_plot"], OUT / "build_gallery.py", "候选基因、通路、feature 的排序。", "适合强调 top candidates。", ("rank", "candidate")),
+        Example("scatter-linear", "Quantitative", "Scatter", "Scatter + linear fit", generated.get("scatter_linear_fit"), OUT / "build_gallery.py", "年龄相关、相关性、回归趋势。", "点表示样本，线表示拟合趋势。", ("scatter", "correlation")),
+        Example("scatter-threshold", "Quantitative", "Scatter", "Scatter + threshold highlight", generated.get("threshold_scatter"), p / "scatter/threshold_scatter.py", "效应量 × 重要性（如 log2FC × PLS-DA VIP）、任意双连续分数 + 阈值规则。", "highlight 掩码决定强调点，vlines/hlines 画阈值虚线；y 轴不是 -log10 p 时用它（火山图仍用 volcano 模板）。", ("scatter", "threshold", "effect")),
+        Example("bubble-plot", "Quantitative", "Scatter", "Bubble plot", generated.get("bubble_plot"), OUT / "build_gallery.py", "二维类别矩阵 + 第三变量大小。", "颜色和气泡大小可同时编码。", ("bubble", "matrix")),
+        Example("bubble-colorbar", "Quantitative", "Scatter", "Bubble + continuous colorbar", generated.get("bubble_colorbar"), p / "bubble/bubble_plot.py", "类别 × 类别的矩阵点图 + 连续色标（如 -log10 p）。", "bubble_plot(colorbar={...}) 在轴下方预留色条带；xtick_rotation=0 支持两行横排列名。", ("bubble", "colorbar", "dot")),
+        Example("rank-plot", "Quantitative", "Scatter", "Rank plot", generated.get("rank_plot"), OUT / "build_gallery.py", "候选基因、通路、feature 的排序。", "适合强调 top candidates。", ("rank", "candidate")),
         Example("dot-chart", "Quantitative", "Summary dot", "Dot chart", p / "scatter/dot_chart/output/protein_dotplot/TNF_p0.png", p / "scatter/dot_chart/dot_chart.py", "蛋白/代谢物跨组织或分组点图。", "可用颜色、位置、显著性共同编码。", ("dot", "summary")),
-        Example("marker-dotplot", "Single-cell", "Marker expression", "Marker dot plot", generated["marker_dotplot"], p / "dotplot.py", "单细胞 marker 表达矩阵。", "颜色=gene-scaled mean(grey-red，默认 scseq 配色)，大小=pct expressed，左侧彩点=cell-type 颜色。", ("single-cell", "marker", "dotplot")),
-        Example("feature-plot", "Single-cell", "Embedding", "Embedding feature plot", generated["feature_plot"], p / "embedding.py", "基因表达投影到 UMAP/tSNE 的多基因网格。", "共享 grey-red colorbar + 角落 UMAP 箭头轴，按非零百分位裁剪。", ("single-cell", "umap", "feature")),
-        Example("dumbbell", "Quantitative", "Comparison", "Dumbbell chart", generated["dumbbell"], p / "dumbbell.py", "Young vs Old 或处理前后均值比较。", "箭头方向编码升降，适合通讯强度或 pathway score。", ("dumbbell", "comparison")),
+        Example("marker-dotplot", "Single-cell", "Marker expression", "Marker dot plot", generated.get("marker_dotplot"), p / "dotplot.py", "单细胞 marker 表达矩阵。", "颜色=gene-scaled mean(grey-red，默认 scseq 配色)，大小=pct expressed，左侧彩点=cell-type 颜色。", ("single-cell", "marker", "dotplot")),
+        Example("feature-plot", "Single-cell", "Embedding", "Embedding feature plot", generated.get("feature_plot"), p / "embedding.py", "基因表达投影到 UMAP/tSNE 的多基因网格。", "共享 grey-red colorbar + 角落 UMAP 箭头轴，按非零百分位裁剪。", ("single-cell", "umap", "feature")),
+        Example("compartment-umap", "Single-cell", "Embedding", "Compartment UMAP", generated.get("compartment_umap"), p / "compartment_umap.py", "按 compartment / lineage 分组的 UMAP，每群一个虚线 gap-filled 域轮廓。", "域轮廓按密度膨胀填充、域内标群名（自动防重叠），右侧编号图例带细胞数，图例用 fig.legend 放在坐标区外。", ("single-cell", "umap", "compartment", "domain")),
+        Example("enrichment-dotplot", "Omics", "Enrichment", "Enrichment dot plot", generated.get("enrichment_dotplot"), p / "heatmap/enrichment_dotplot.py", "富集结果按亚群展开的气泡点图。", "颜色 = -log10(padj)，大小 = hits，term 按 Jaccard 去重后取 top-N。", ("enrichment", "dotplot", "bubble", "pathway")),
+        Example("heatmap-clustermap-annot", "Omics", "Heatmap", "Clustermap + in-cell values", generated.get("clustermap_annot"), p / "heatmap/heatmap_clustered.py", "带格内数值标注与行/列色块的聚类热图。", "行聚类 dendrogram + 列色块分组；数值超过阈值自动反白以保可读。", ("heatmap", "clustermap", "annotation", "dendrogram")),
+        Example("rescue-arrow-heatmap", "Quantitative", "Comparison", "Rescue arrow heatmap", generated.get("rescue_arrow_heatmap"), p / "heatmap/rescue_arrow.py", "成对编码「随龄变化」与「干预后回落」的紧凑热图。", "每格两个块箭头：一个指随龄方向、一个指 rescue 方向；背景色编码 padj 显著性。", ("rescue", "arrow", "heatmap", "aging")),
+        Example("rescue-staircase-heatmap", "Quantitative", "Comparison", "Staircase rescue heatmap", generated.get("rescue_staircase_heatmap"), p / "heatmap/rescue_arrow.py", "阶梯式多 panel rescue 热图（按上/下调分栏）。", "每个 panel 独立排序与配色；右侧附 n 计数；适合基因多、上下文多的场景。", ("rescue", "arrow", "heatmap", "panel")),
+        Example("lollipop", "Quantitative", "Ranking", "Lollipop", generated.get("lollipop"), p / "lollipop.py", "带符号效应量的排序棒棒糖图。", "按 |effect| 排序；正负用两色；替代条形图省空间。", ("lollipop", "ranking", "effect")),
+        Example("fraction-by-age", "Composition", "Proportion", "Fraction by age", generated.get("fraction_by_age"), p / "proportion_strip.py", "Young / Old 比例比较（箱线 + 逐样本散点）。", "每个类别一组箱线，叠加个体点，避免只看均值掩盖个体差异。", ("composition", "proportion", "boxplot", "strip")),
+        Example("tile-heatmap", "Omics", "Heatmap", "Square tile heatmap", generated.get("tile_heatmap"), p / "tile_heatmap.py", "TF / 通路活性方形 tile 热图，可叠显著性星号。", "格子强制正方形（跨图物理尺寸一致）；支持分隔线分组与星号标注。", ("heatmap", "tile", "tf", "square")),
+        Example("umap-value-panels", "Single-cell", "Embedding", "UMAP value panels", generated.get("umap_value_panels"), p / "umap_overlay.py", "多 panel UMAP 数值叠加（如 log2FC），右侧带质心编号键。", "共享色标、按分位裁剪极值；质心编号与右侧图例一一对应。", ("single-cell", "umap", "overlay", "log2fc")),
+        Example("dumbbell", "Quantitative", "Comparison", "Dumbbell chart", generated.get("dumbbell"), p / "dumbbell.py", "Young vs Old 或处理前后均值比较。", "箭头方向编码升降，适合通讯强度或 pathway score。", ("dumbbell", "comparison")),
         Example("volcano", "Omics", "Differential", "Volcano plot", p / "volcano_plot/Volcano_plot.png", p / "volcano_plot/volcano.py", "差异分析结果，logFC × p-value。", "适合快速筛选显著上/下调。", ("volcano", "DEG")),
-        Example("volcano-gene-rails", "Omics", "Differential", "Volcano + gene rails", generated["volcano_gene_rails"], p / "volcano_plot/volcano_rails.py", "需要同时展示显著基因名单的差异分析结果。", "两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。", ("volcano", "DEG", "label")),
-        Example("pca", "QC", "Dimension reduction", "PCA score plot", generated["pca_score"], p / "pca/__init__.py", "样本整体结构、批次、分组分离。", "pca_score_plot：散点 + 组内 95% 置信椭圆（卡方分位数，非固定 1.96 SD）；用于 QC 和组间结构展示。", ("PCA", "QC")),
-        Example("pca-centroid-guides", "QC", "Dimension reduction", "PCA centroid guides", generated["pca_centroid_guides"], p / "pca/__init__.py", "PCA 散点中过各组质心画平行参考线。", "参考线垂直于组质心最大分离轴，用于强调组间沿主分离方向的错位。", ("PCA", "QC", "centroid")),
-        Example("pca-iqr-outlier-screen", "QC", "Dimension reduction", "PCA 2xIQR outlier screen", generated["pca_iqr_outlier_screen"], p / "pca/__init__.py", "PCA 散点 + 每组 Q1-k*IQR 到 Q3+k*IQR 虚线框；被标记样本画黑叉并就近标注。", "用于 QC 离群筛查（如蛋白质组/代谢组 PCA 2xIQR screen）：框表示组内可接受范围，叉为判为离群的样本。", ("PCA", "QC", "outlier", "IQR")),
-        Example("missingness-matrix", "QC", "Missing values", "Missing-value matrix (before/after filtering)", generated["missingness_matrix"], p / "heatmap/__init__.py", "过滤前后缺失值矩阵：行=特征（按缺失数排序），列=样本，浅灰=检出、蓝=缺失。", "用于确认特征过滤去掉的是稀疏检出特征，而不是系统性排除某一批样本。", ("QC", "missing", "matrix")),
-        Example("da-dot-summary", "Omics", "Enrichment", "DA dot summary", generated["da_dot_summary"], p / "scatter/da_dot_summary/da_dot_summary.py", "通路/亚类层面差异汇总：点色 = DA score，点径 = 平均效应量，右侧 = 显著数/检出数。", "用于把大量通路的组间偏移压成一张可读的汇总图（骨髓项目 metabolome_subpathways 同款）。", ("pathway", "DA", "summary")),
+        Example("volcano-gene-rails", "Omics", "Differential", "Volcano + gene rails", generated.get("volcano_gene_rails"), p / "volcano_plot/volcano_rails.py", "需要同时展示显著基因名单的差异分析结果。", "两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。", ("volcano", "DEG", "label")),
+        Example("pca", "QC", "Dimension reduction", "PCA score plot", generated.get("pca_score"), p / "pca/__init__.py", "样本整体结构、批次、分组分离。", "pca_score_plot：散点 + 组内 95% 置信椭圆（卡方分位数，非固定 1.96 SD）；用于 QC 和组间结构展示。", ("PCA", "QC")),
+        Example("pca-centroid-guides", "QC", "Dimension reduction", "PCA centroid guides", generated.get("pca_centroid_guides"), p / "pca/__init__.py", "PCA 散点中过各组质心画平行参考线。", "参考线垂直于组质心最大分离轴，用于强调组间沿主分离方向的错位。", ("PCA", "QC", "centroid")),
+        Example("pca-iqr-outlier-screen", "QC", "Dimension reduction", "PCA 2xIQR outlier screen", generated.get("pca_iqr_outlier_screen"), p / "pca/__init__.py", "PCA 散点 + 每组 Q1-k*IQR 到 Q3+k*IQR 虚线框；被标记样本画黑叉并就近标注。", "用于 QC 离群筛查（如蛋白质组/代谢组 PCA 2xIQR screen）：框表示组内可接受范围，叉为判为离群的样本。", ("PCA", "QC", "outlier", "IQR")),
+        Example("missingness-matrix", "QC", "Missing values", "Missing-value matrix (before/after filtering)", generated.get("missingness_matrix"), p / "heatmap/__init__.py", "过滤前后缺失值矩阵：行=特征（按缺失数排序），列=样本，浅灰=检出、蓝=缺失。", "用于确认特征过滤去掉的是稀疏检出特征，而不是系统性排除某一批样本。", ("QC", "missing", "matrix")),
+        Example("da-dot-summary", "Omics", "Enrichment", "DA dot summary", generated.get("da_dot_summary"), p / "scatter/da_dot_summary/da_dot_summary.py", "通路/亚类层面差异汇总：点色 = DA score，点径 = 平均效应量，右侧 = 显著数/检出数。", "用于把大量通路的组间偏移压成一张可读的汇总图（骨髓项目 metabolome_subpathways 同款）。", ("pathway", "DA", "summary")),
         Example("heatmap-clustered", "Omics", "Heatmap", "Clustered heatmap", p / "heatmap/heatmap_clustered/HMM 20241126/heatmap_with_colorbar_cluster.png", p / "heatmap/heatmap_clustered/heapmap_clustered.py", "矩阵聚类、表达模式、样本/基因分组。", "适合 feature 数中等的全局模式。", ("heatmap", "cluster")),
-        Example("heatmap-tile", "Omics", "Heatmap", "Tile heatmap", generated["heatmap_tile"], p / "heatmap/heatmap_tile_style/heatmap_tile_style.py", "通路 × 细胞类型、组织 × feature 的紧凑矩阵。", "适合报告里快速比较方向。", ("heatmap", "tile")),
-        Example("heatmap-row-bars", "Omics", "Heatmap", "Heatmap + per-row bars", generated["heatmap_row_bars"], p / "heatmap/row_bars.py", "z-score 热图 + 每行 top 富集条(如各 cell type GO)。", "左侧行彩条 + 列块分隔，右侧横向条标注通路。", ("single-cell", "heatmap", "enrichment")),
-        Example("oydeg-enrichment-heatmap", "Omics", "Heatmap", "OY-DEG heatmap + enrichment", generated["oydeg_enrichment_heatmap"], p / "heatmap/oydeg_enrichment.py", "Old vs Young DEG log2FC 热图 + 动态 gene labels + Up/Down 富集块。", "输入为已整理矩阵、block、label genes 和 enrichment blocks；DEG/enrichment 计算留在分析流程。", ("single-cell", "DEG", "enrichment")),
+        Example("heatmap-tile", "Omics", "Heatmap", "Tile heatmap", generated.get("heatmap_tile"), p / "heatmap/heatmap_tile_style/heatmap_tile_style.py", "通路 × 细胞类型、组织 × feature 的紧凑矩阵。", "适合报告里快速比较方向。", ("heatmap", "tile")),
+        Example("heatmap-row-bars", "Omics", "Heatmap", "Heatmap + per-row bars", generated.get("heatmap_row_bars"), p / "heatmap/row_bars.py", "z-score 热图 + 每行 top 富集条(如各 cell type GO)。", "左侧行彩条 + 列块分隔，右侧横向条标注通路。", ("single-cell", "heatmap", "enrichment")),
+        Example("oydeg-enrichment-heatmap", "Omics", "Heatmap", "OY-DEG heatmap + enrichment", generated.get("oydeg_enrichment_heatmap"), p / "heatmap/oydeg_enrichment.py", "Old vs Young DEG log2FC 热图 + 动态 gene labels + Up/Down 富集块。", "输入为已整理矩阵、block、label genes 和 enrichment blocks；DEG/enrichment 计算留在分析流程。", ("single-cell", "DEG", "enrichment")),
         Example("dose-heatmap", "Curves", "Dose response", "Dose-response heatmap", p / "dose_response/heatmap_with_colorbar.png", p / "dose_response/heatmap_with_colorbar.py", "药物浓度 × 组合条件矩阵。", "适合筛选敏感窗口。", ("dose-response", "heatmap")),
         Example("pie", "Composition", "Pie / Donut", "Pie chart", p / "pie_chart/pie/pie.png", p / "pie_chart/pie/main.py", "少量类别的组成比例。", "类别过多时优先换 bar plot。", ("pie", "composition")),
         Example("donut", "Composition", "Pie / Donut", "Donut chart", p / "pie_chart/donut/donut.png", p / "pie_chart/donut/main.py", "组成比例 + 中心注释。", "比普通 pie 更适合放总数或标签。", ("donut", "composition")),
         Example("explode-pie", "Composition", "Pie / Donut", "Exploded pie", p / "pie_chart/explode/explode.png", p / "pie_chart/explode/main.py", "强调某一个组成部分。", "只适合非常明确的 highlight。", ("pie", "highlight")),
         Example("zoom-pie", "Composition", "Pie / Donut", "Zoom pie", p / "pie_chart/zoom_pie/zoom_pie.png", p / "pie_chart/zoom_pie/main.py", "大类 + 小类局部放大。", "适合比例悬殊但又要展示小类。", ("pie", "zoom")),
-        Example("venn", "Composition", "Set overlap", "Venn diagram", generated["venn_diagram"], p / "venn/venn_plot.py", "2-3 个集合交集。", "集合大小悬殊时可用 equal/log 模式。", ("venn", "set")),
+        Example("venn", "Composition", "Set overlap", "Venn diagram", generated.get("venn_diagram"), p / "venn/venn_plot.py", "2-3 个集合交集。", "集合大小悬殊时可用 equal/log 模式。", ("venn", "set")),
         Example("dose-curve", "Curves", "Dose / enzyme", "Dose-response curve", p / "dose_response/fig.png", p / "dose_response/main.py", "药物浓度-效应曲线。", "适合 IC50/viability 展示。", ("curve", "dose-response")),
         Example("michaelis-menten", "Curves", "Dose / enzyme", "Michaelis-Menten curve", p / "michaelis_menten/fig.png", p / "michaelis_menten/MM_curve.py", "酶动力学 Vmax/Km 曲线。", "适合反应速率拟合。", ("curve", "enzyme")),
-        Example("chord", "Network", "Flow / relation", "Chord diagram", generated["chord_diagram"], p / "chord/main.py", "有向加权网络，如细胞通讯 sender → receiver。", "ribbon 宽度表示权重，颜色跟 sender 对齐。", ("network", "chord")),
-        Example("lr-chord-panel", "Network", "Flow / relation", "LR chord panel", generated["lr_chord_panel"], p / "chord/main.py", "配体-受体弦图的横向多面板比较。", "共享 legend、可选 rescue 灰边、边编号和方向色，适合 aging / intervention 对照。", ("network", "chord", "ligand-receptor", "panel")),
-        Example("hub-spoke", "Network", "Flow / relation", "Hub-spoke network", generated["hub_spoke"], p / "network/hub_spoke.py", "中心 TF / ligand 与 target/cell type 的辐射网络。", "适合展示一个核心节点的调控范围。", ("network", "TF")),
+        Example("chord", "Network", "Flow / relation", "Chord diagram", generated.get("chord_diagram"), p / "chord/main.py", "有向加权网络，如细胞通讯 sender → receiver。", "ribbon 宽度表示权重，颜色跟 sender 对齐。", ("network", "chord")),
+        Example("lr-chord-panel", "Network", "Flow / relation", "LR chord panel", generated.get("lr_chord_panel"), p / "chord/main.py", "配体-受体弦图的横向多面板比较。", "共享 legend、可选 rescue 灰边、边编号和方向色，适合 aging / intervention 对照。", ("network", "chord", "ligand-receptor", "panel")),
+        Example("hub-spoke", "Network", "Flow / relation", "Hub-spoke network", generated.get("hub_spoke"), p / "network/hub_spoke.py", "中心 TF / ligand 与 target/cell type 的辐射网络。", "适合展示一个核心节点的调控范围。", ("network", "TF")),
         Example("tissue-icons", "Utility", "Assets", "Tissue / species icons", p / "icon/lib/brain.png", p / "icon/generate_missing_icons.py", "报告和组合图里的组织/物种图标。", "用于 legend、schematic 或 atlas overview。", ("icon", "utility")),
         Example("flat-cell-schematic", "Utility", "Assets", "Flat cell schematic", p / "cell_schematic/templates/flat_eukaryotic_cell_preview.png", p / "cell_schematic/__init__.py", "亚细胞定位、细胞器分布和蛋白定位总览。", "可编辑 SVG + placement 列表；可控制细胞器数量、位置、大小和旋转，并附锚点与素材许可。", ("cell", "organelle", "localization", "schematic")),
     ]
 
 
 def materialize_gallery_images(examples: list[Example]) -> list[Example]:
-    """Copy example images that live outside the gallery into gallery assets."""
+    """Copy example images that live outside the gallery into gallery assets.
+
+    历史示例的静态资源可能不在 checkout（如 bar/horizontal/fig.png 等 16 张），
+    缺图条目**逐条跳过**并打印，不让整份 gallery 无法重建（2026-12-10 修）。
+    """
     if IMAGE_ASSETS.exists():
         shutil.rmtree(IMAGE_ASSETS)
     IMAGE_ASSETS.mkdir(parents=True, exist_ok=True)
 
     out_root = OUT.resolve()
     materialized: list[Example] = []
+    missing: list[str] = []
     for ex in examples:
         image = ex.image.resolve()
         if image.is_relative_to(out_root):
             materialized.append(ex)
             continue
+        if not image.exists():
+            missing.append(ex.slug)
+            continue
         dest = IMAGE_ASSETS / f"{ex.slug}{image.suffix.lower()}"
         shutil.copy2(image, dest)
         materialized.append(replace(ex, image=dest))
+    if missing:
+        print(f"[gallery] skip {len(missing)} example(s) with missing static image: "
+              f"{', '.join(missing)}")
     return materialized
 
 
@@ -1090,6 +1347,85 @@ def _gallery_extra_css() -> str:
   outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent-strong);
 }
 .gallery-search-count { color: var(--muted); font-size: .86em; white-space: nowrap; }
+.tag-filter {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border);
+}
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  font-size: .82em; font-family: inherit; line-height: 1.5;
+  color: var(--fg); background: var(--bg-soft);
+  border: 1px solid var(--border);
+  transition: background .12s ease, border-color .12s ease, transform .08s ease;
+}
+.tag-chip:hover { background: var(--bg); border-color: var(--accent-strong); }
+.tag-chip:active { transform: scale(.97); }
+.tag-chip .tag-n { color: var(--muted); font-size: .88em; }
+.tag-chip.active {
+  background: var(--accent); color: #0d1117; border-color: var(--accent-strong); font-weight: 600;
+}
+.tag-chip.active .tag-n { color: #0d1117; opacity: .7; }
+.tag-clear { font-weight: 600; }
+.tag-more { display: inline-flex; }
+.tag-more > summary {
+  cursor: pointer; list-style: none; padding: 4px 10px; border-radius: 999px;
+  font-size: .82em; color: var(--muted); border: 1px dashed var(--border);
+  background: transparent; white-space: nowrap;
+}
+.tag-more > summary::-webkit-details-marker { display: none; }
+.tag-more > summary:hover { color: var(--fg); border-color: var(--accent-strong); }
+.tag-more[open] > summary { color: var(--fg); border-style: solid; }
+.tag-more[open] { display: contents; }
+.tag-more:not([open]) .tag-filter-inner { display: none; }
+.tag-more[open] .tag-filter-inner {
+  display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; margin-top: 6px;
+}
+.gallery-topbar { display: flex; justify-content: flex-start; margin: 0 0 10px; }
+.ghost-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px; font-size: .88em; font-weight: 600;
+  color: var(--fg); background: var(--bg-elev); border: 1px solid var(--border);
+}
+.ghost-btn:hover { border-color: var(--accent-strong); color: var(--link-hover); text-decoration: none; }
+.gallery-zoom { cursor: zoom-in; display: block; }
+/* 灯箱 */
+.lightbox {
+  /* z-index 必须高于基础模板自带的 .img-lightbox(99999)，否则关闭按钮被压在下面 */
+  position: fixed; inset: 0; z-index: 100010; display: flex;
+  align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .82); backdrop-filter: blur(2px);
+  padding: 32px;
+}
+.lightbox[hidden] { display: none !important; }
+.lightbox img {
+  pointer-events: none;
+  max-width: min(94vw, 1600px); max-height: 88vh; width: auto; height: auto;
+  object-fit: contain; border: 0; border-radius: 6px; background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+}
+.lightbox-close {
+  position: absolute; top: 16px; right: 20px; z-index: 4;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 999px;
+  font-size: 15px; line-height: 1; font-weight: 600; cursor: pointer;
+  color: #111; background: #fff;
+  border: 1px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
+}
+.lightbox-close:hover { background: #eaeaea; }
+.lightbox-close .x { font-size: 17px; line-height: 1; }
+.lightbox-caption {
+  position: absolute; bottom: 16px; left: 0; right: 0; text-align: center;
+  z-index: 3; pointer-events: none;
+  color: #e8e8e8; font-size: .9em; padding: 0 16px;
+}
+.lightbox-open { overflow: hidden; }
+.gallery-hero { margin: 4px 0 18px; }
+.gallery-hero h1 { margin: 0 0 6px; font-size: 1.45em; }
+.gallery-hero p { margin: 0; color: var(--muted); font-size: .92em; }
+.gallery-card { transition: border-color .12s ease, transform .12s ease; }
+.gallery-card:hover { border-color: var(--accent-strong); transform: translateY(-2px); }
 .gallery-empty {
   margin: 1em 0 2em; padding: 18px; text-align: center;
   color: var(--muted); border: 1px dashed var(--border); border-radius: 8px;
@@ -1125,21 +1461,18 @@ def _gallery_extra_css() -> str:
 """
 
 
-def _header(examples: list[Example], current: str, current_sub: str | None = None, *, overview: bool = False) -> str:
-    categories = _categories(examples)
-    if overview:
-        nav = report.build_nav(
-            [(_page_slug(cat), cat, _page_href(_page_slug(cat))) for cat in categories],
-            current=None,
-            label=None,
-        )
-        sidebar = _sidebar(examples, current, overview=True)
-        super_nav = _super_switch(categories, "index")
-    else:
-        nav = _top_nav(categories, current)
-        sidebar = _sidebar(examples, current, current_sub)
-        super_nav = _super_switch(categories, current)
-    return _gallery_extra_css() + "\n" + sidebar + "\n" + super_nav + "\n" + nav + '\n<main class="report-main">'
+def _header(examples: list[Example], current: str, current_sub: str | None = None,
+            *, overview: bool = False) -> str:
+    """标签制单页：不再输出分类侧栏与分类 tab（2026-12-10 用户令）。
+
+    分类信息保留在每张卡片的标签里，导航完全交给顶部 tag 筛选 + 搜索。
+    """
+    # 标题与提示都交给 markdown 正文；此处只放返回主站的常驻入口
+    topbar = ('<div class="gallery-topbar">'
+              '<a class="ghost-btn" href="/">\u2190 \u8fd4\u56de\u4e3b\u7ad9</a>'
+              '</div>')
+    return (_gallery_extra_css() + "\n" + topbar
+            + '\n<main class="report-main">')
 
 
 def _example_card(ex: Example) -> str:
@@ -1160,9 +1493,9 @@ def _example_card(ex: Example) -> str:
         ]
     )
     return f"""
-<article class="gallery-card" id="{html.escape(ex.slug)}" data-search="{html.escape(search_text, quote=True)}">
+<article class="gallery-card" id="{html.escape(ex.slug)}" data-tags="{"|".join(html.escape(t) for t in ex.tags)}" data-search="{html.escape(search_text, quote=True)}">
 <figure>
-<a href="{img_url}"><img src="{img_url}" alt="{html.escape(ex.title)}"></a>
+<a href="{img_url}" class="gallery-zoom" data-lightbox="{img_url}" data-caption="{html.escape(ex.title)}" aria-label="放大查看 {html.escape(ex.title)}"><img src="{img_url}" alt="{html.escape(ex.title)}"></a>
 </figure>
 <div class="body">
 <h3>{html.escape(ex.title)}</h3>
@@ -1170,18 +1503,48 @@ def _example_card(ex: Example) -> str:
 <p><em>{html.escape(ex.note)}</em></p>
 <div class="gallery-meta">{html.escape(ex.category)} / {html.escape(ex.sub_category)} · {source_label}</div>
 <div class="gallery-tags">{tags}</div>
-<div class="gallery-links"><a href="{img_url}">原图</a><a href="{source_url}">源码/示例</a></div>
+<div class="gallery-links"><a href="{source_url}" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例 &#8599;</a></div>
 </div>
 </article>
 """
 
 
-def _gallery_search(total: int) -> str:
+def _gallery_search(total: int, examples: list[Example] | None = None) -> str:
+    """搜索框 + 标签筛选条（标签制，分类只作为可选标签之一）。"""
+    chips = ""
+    if examples:
+        from collections import Counter
+
+        cnt: Counter[str] = Counter()
+        for ex in examples:
+            for t in ex.tags:
+                cnt[t] += 1
+        ordered = sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))
+        def _chip(tag: str, n: int) -> str:
+            safe = html.escape(tag)
+            return (f'<button type="button" class="tag-chip" data-tag="{safe}" '
+                    f'aria-pressed="false">{safe}'
+                    f'<span class="tag-n">{n}</span></button>')
+
+        # 高频标签常驻；只出现 1 次的收进「更多」，避免 60+ chip 铺满屏
+        hot = [(t, n) for t, n in ordered if n >= 2]
+        cold = [(t, n) for t, n in ordered if n < 2]
+        parts = [_chip(t, n) for t, n in hot]
+        more = ""
+        if cold:
+            more = ('<details class="tag-more"><summary>More tags '
+                    f'({len(cold)})</summary><div class="tag-filter-inner">'
+                    + "".join(_chip(t, n) for t, n in cold)
+                    + "</div></details>")
+        chips = ('<div class="tag-filter" role="group" aria-label="Filter by tag">'
+                 '<button type="button" class="tag-chip tag-clear" data-tag-clear>'
+                 'All</button>' + "".join(parts) + more + "</div>")
     return f"""
 <div class="gallery-search" role="search" data-gallery-search>
 <label>Search</label>
-<input type="search" placeholder="Title, section, text" autocomplete="off" aria-label="Search examples">
+<input type="search" placeholder="Title, tag, text" autocomplete="off" aria-label="Search examples">
 <div class="gallery-search-count" data-gallery-count>{total} examples</div>
+{chips}
 </div>
 """
 
@@ -1190,7 +1553,58 @@ def _gallery_empty_state() -> str:
     return '<p class="gallery-empty" data-gallery-empty hidden>No results</p>'
 
 
+def _gallery_lightbox_html() -> str:
+    """页内灯箱：关闭按钮 + ESC + 点背景关闭（解决「点图后无法返回」）。"""
+    return """
+<div class="lightbox" id="gallery-lightbox" hidden role="dialog" aria-modal="true" aria-label="Image preview">
+  <button type="button" class="lightbox-close" data-lightbox-close aria-label="关闭图片预览"><span class="x" aria-hidden="true">&times;</span>关闭</button>
+  <img alt="" data-lightbox-img>
+  <div class="lightbox-caption" data-lightbox-caption></div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var box = document.getElementById('gallery-lightbox');
+  if (!box) return;
+  var img = box.querySelector('[data-lightbox-img]');
+  var cap = box.querySelector('[data-lightbox-caption]');
+  function open(src, caption) {
+    // 基础模板的 document 级 IMG 监听会额外造一个无关闭按钮的 .img-lightbox(99999)，
+    // 若已存在先清掉，避免它盖在本灯箱上面。
+    document.querySelectorAll('.img-lightbox').forEach(function (m) { m.remove(); });
+    img.src = src;
+    img.alt = caption || '';
+    if (cap) cap.textContent = caption || '';
+    box.hidden = false;
+    document.body.classList.add('lightbox-open');
+  }
+  function close() {
+    box.hidden = true;
+    img.removeAttribute('src');
+    document.body.classList.remove('lightbox-open');
+  }
+  document.querySelectorAll('[data-lightbox]').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      // 掐断基础模板的 document 级 click（否则它再造一个无关闭按钮的 .img-lightbox 盖住本灯箱）
+      ev.stopPropagation();
+      open(a.getAttribute('data-lightbox'), a.getAttribute('data-caption'));
+    });
+  });
+  box.addEventListener('click', function (ev) {
+    // 灯箱内的点击（含点图）不再冒泡到 document，避免触发基础模板的放大遮罩
+    ev.stopPropagation();
+    if (ev.target === box || ev.target.closest('[data-lightbox-close]')) close();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !box.hidden) close();
+  });
+});
+</script>
+"""
+
+
 def _gallery_search_script() -> str:
+    """搜索 + 标签筛选。标签为 AND 逻辑，与搜索关键词叠加。"""
     return """
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -1200,20 +1614,52 @@ document.addEventListener('DOMContentLoaded', function () {
     var cards = Array.prototype.slice.call(main.querySelectorAll('.gallery-card'));
     var empty = main.querySelector('[data-gallery-empty]');
     var count = box.querySelector('[data-gallery-count]');
+    var chips = Array.prototype.slice.call(box.querySelectorAll('.tag-chip[data-tag]'));
+    var clearBtn = box.querySelector('[data-tag-clear]');
+    var active = [];
+
     function normalize(value) {
       return (value || '').toLowerCase().trim();
+    }
+    function cardTags(card) {
+      var raw = card.getAttribute('data-tags') || '';
+      return raw ? raw.split('|') : [];
     }
     function applyFilter() {
       var query = normalize(input.value);
       var shown = 0;
       cards.forEach(function (card) {
         var text = normalize(card.getAttribute('data-search') || card.textContent);
-        var matched = !query || text.indexOf(query) !== -1;
+        var byText = !query || text.indexOf(query) !== -1;
+        var tags = cardTags(card);
+        var byTag = active.every(function (t) { return tags.indexOf(t) !== -1; });
+        var matched = byText && byTag;
         card.hidden = !matched;
         if (matched) shown += 1;
       });
       if (empty) empty.hidden = shown !== 0;
-      if (count) count.textContent = query ? shown + ' / ' + cards.length + ' examples' : cards.length + ' examples';
+      var suffix = (query || active.length) ? shown + ' / ' + cards.length + ' examples'
+                                            : cards.length + ' examples';
+      if (count) count.textContent = suffix;
+
+      chips.forEach(function (chip) {
+        var on = active.indexOf(chip.getAttribute('data-tag')) !== -1;
+        chip.classList.toggle('active', on);
+        chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      if (clearBtn) clearBtn.classList.toggle('active', active.length === 0);
+    }
+
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var tag = chip.getAttribute('data-tag');
+        var i = active.indexOf(tag);
+        if (i === -1) { active.push(tag); } else { active.splice(i, 1); }
+        applyFilter();
+      });
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () { active = []; applyFilter(); });
     }
     input.addEventListener('input', applyFilter);
     input.addEventListener('search', applyFilter);
@@ -1233,7 +1679,7 @@ def _render_report_page(md: str, out_html: Path, title: str, header_html: str) -
         title=title,
         favicon_emoji="🎨",
         header_html=header_html,
-        footer_html="</main>" + _gallery_search_script(),
+        footer_html="</main>" + _gallery_lightbox_html() + _gallery_search_script(),
         extra_args=["--resource-path", str(OUT)],
     )
 
@@ -1245,64 +1691,44 @@ def render_report_site(examples: list[Example]) -> None:
     categories = _categories(examples)
     sub_categories = _sub_categories(examples)
 
-    overview_lines = [
+    # ---- 单页 + 标签制（2026-12-10 用户令：不按分类，用 tag 管理）----
+    from collections import Counter
+
+    tag_counter: Counter[str] = Counter()
+    for ex in examples:
+        for t in ex.tags:
+            tag_counter[t] += 1
+    tag_total = len(tag_counter)
+
+    lines = [
         "# drawing-yh 图型示例库",
         "",
-        f"{len(examples)} 种示例图，按标准三层目录组织：图类 → 子类 → 具体图型。",
+        "点标签筛选（多选为交集），或搜索标题 / 标签 / 正文；点图看原图，点源码路径看示例代码。",
         "",
-        "## 图类",
+        f"{len(examples)} 个示例图型，{tag_total} 个标签。",
         "",
+        _gallery_search(len(examples), examples),
+        '<div class="gallery-grid">',
     ]
-    for cat in categories:
-        n = sum(1 for ex in examples if ex.category == cat)
-        overview_lines.append(f"- [{cat}]({_page_href(_page_slug(cat))}) — {n} examples")
-    overview_lines += ["", "## 全部示例", "", _gallery_search(len(examples)), '<div class="gallery-grid">']
-    overview_lines += [_example_card(ex) for ex in examples]
-    overview_lines += ["</div>", _gallery_empty_state()]
+    lines += [_example_card(ex) for ex in examples]
+    lines += ["</div>", _gallery_empty_state()]
     _render_report_page(
-        "\n".join(overview_lines) + "\n",
+        "\n".join(lines) + "\n",
         PAGES / "index.html",
         "drawing-yh 图型示例库",
-        _header(examples, categories[0], overview=True),
+        _header(examples, "", overview=True),
     )
 
-    for cat in categories:
-        cat_examples = [ex for ex in examples if ex.category == cat]
-        lines = [f"# {cat}", "", f"{len(cat_examples)} 种示例图。", "", "## 子类", ""]
-        for sub in sub_categories[cat]:
-            sub_examples = [ex for ex in cat_examples if ex.sub_category == sub]
-            lines.append(f"- [{sub}]({_page_href(_page_slug(cat, sub))}) — {len(sub_examples)} examples")
-        lines += ["", "## 全部示例", "", _gallery_search(len(cat_examples)), '<div class="gallery-grid">']
-        lines += [_example_card(ex) for ex in cat_examples]
-        lines += ["</div>", _gallery_empty_state()]
-        _render_report_page(
-            "\n".join(lines) + "\n",
-            PAGES / _page_href(_page_slug(cat)),
-            f"{cat} gallery",
-            _header(examples, cat),
-        )
-
-        for sub in sub_categories[cat]:
-            sub_examples = [ex for ex in cat_examples if ex.sub_category == sub]
-            lines = [
-                f"# {sub}",
-                "",
-                f"{cat} / {sub} — {len(sub_examples)} 种示例图。",
-                "",
-                _gallery_search(len(sub_examples)),
-                '<div class="gallery-grid">',
-            ]
-            lines += [_example_card(ex) for ex in sub_examples]
-            lines += ["</div>", _gallery_empty_state()]
-            _render_report_page(
-                "\n".join(lines) + "\n",
-                PAGES / _page_href(_page_slug(cat, sub)),
-                f"{cat} / {sub}",
-                _header(examples, cat, sub),
-            )
-
-    legacy_routes = {
-        "": "pages/index.html",
+    legacy_routes = {"": "pages/index.html"}
+    # 旧的分类/子类页统一重定向到单页（保留旧链接不 404）
+    for cat in _categories(examples):
+        legacy_routes[_page_slug(cat)] = "pages/index.html"
+        legacy_routes[cat] = "pages/index.html"
+    for cat in _categories(examples):
+        for sub in _sub_categories(examples)[cat]:
+            legacy_routes[_page_slug(cat, sub)] = "pages/index.html"
+            legacy_routes[sub] = "pages/index.html"
+    _redundant_legacy = {
         "top-quantitative": "pages/quantitative.html",
         "Quantitative": "pages/quantitative.html",
         "Bar": "pages/quantitative-bar.html",
@@ -1339,13 +1765,42 @@ location.replace(routes[key] || routes[""]);
     )
 
 
+def _coverage_gate() -> None:
+    """构建末尾跑一次覆盖率检查：模板库有、网页没登记 -> 醒目告警。
+
+    只警告不抛错（构建产物仍可用）；提交时由 pre-commit 硬拦截。
+    见 example_gallery/check_coverage.py。
+    """
+    import subprocess
+    import sys as _sys
+
+    checker = Path(__file__).resolve().parent / "check_coverage.py"
+    if not checker.exists():
+        return
+    try:
+        rc = subprocess.call([_sys.executable, str(checker), "--quiet"])
+    except Exception as exc:  # noqa: BLE001
+        print(f"[coverage] 检查未能运行: {exc}")
+        return
+    if rc != 0:
+        print("\n[coverage] ⚠ 有模板还没进示例网页 —— 跑 "
+              "`python example_gallery/check_coverage.py` 看清单；"
+              "提交会被 pre-commit 拦下。\n")
+
+
 def main() -> None:
     generated = generate_all()
     examples = build_examples(generated)
+    _before = len(examples)
+    examples = [e for e in examples if e.image is not None]
+    if len(examples) != _before:
+        print(f"[gallery] drop {_before - len(examples)} example(s) whose image failed to generate")
     missing = [ex for ex in examples if not ex.image.exists()]
     if missing:
-        miss = "\n".join(f"- {ex.slug}: {ex.image}" for ex in missing)
-        raise FileNotFoundError(f"Missing gallery images:\n{miss}")
+        # 历史静态资源可能不在 checkout —— 逐条跳过而不是整份中断（2026-12-10 修）
+        print(f"[gallery] skip {len(missing)} example(s) with missing image: "
+              f"{', '.join(ex.slug for ex in missing)}")
+        examples = [ex for ex in examples if ex.image.exists()]
     examples = materialize_gallery_images(examples)
     render_report_site(examples)
     manifest = pd.DataFrame(
@@ -1368,6 +1823,7 @@ def main() -> None:
     print(f"Wrote {OUT / 'index.html'}")
     print(f"Wrote {OUT / 'gallery_manifest.csv'}")
     print(f"Examples: {len(examples)}")
+    _coverage_gate()
 
 
 if __name__ == "__main__":

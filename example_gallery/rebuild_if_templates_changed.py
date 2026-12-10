@@ -84,6 +84,20 @@ def main() -> int:
                    cwd=str(ROOT), env=env)
     stage_gallery_outputs()
     print("gallery hook: rebuilt and staged example_gallery outputs")
+
+    # 覆盖率硬门禁：模板函数新增但没登记 Example -> 阻止 commit（2026-12-10）
+    checker = GALLERY_DIR / "check_coverage.py"
+    if checker.exists():
+        rc = subprocess.call([sys.executable, str(checker), "--quiet"],
+                             cwd=str(ROOT), env=env)
+        if rc != 0:
+            print("\ngallery hook: ✗ 有模板未登记进示例网页，commit 已阻断。")
+            print("  跑 `python example_gallery/check_coverage.py` 看清单，补齐 "
+                  "generate_<name>() + Example(...) 后再提交；")
+            print("  若该名字确非模板（工具/辅助），把它加进 "
+                  "check_coverage.py 的 NON_TEMPLATE。")
+            return 1
+        print("gallery hook: ✓ 模板覆盖率检查通过")
     return 0
 
 
