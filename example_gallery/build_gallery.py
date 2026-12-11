@@ -1367,6 +1367,7 @@ def _gallery_extra_css() -> str:
 }
 .tag-chip.active .tag-n { color: #0d1117; opacity: .7; }
 .tag-clear { font-weight: 600; }
+.tag-chip.tag-empty { opacity: .38; cursor: default; }
 .tag-more { display: inline-flex; }
 .tag-more > summary {
   cursor: pointer; list-style: none; padding: 4px 10px; border-radius: 999px;
@@ -1648,6 +1649,28 @@ document.addEventListener('DOMContentLoaded', function () {
         chip.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       if (clearBtn) clearBtn.classList.toggle('active', active.length === 0);
+      updateChipCounts(query);
+    }
+
+    // 标签数字改为动态：显示「在当前搜索/已选条件下点它还能看到几张」
+    function updateChipCounts(query) {
+      chips.forEach(function (chip) {
+        var tag = chip.getAttribute('data-tag');
+        var selected = active.indexOf(tag) !== -1;
+        var others = active.filter(function (t) { return t !== tag; });
+        var n = 0;
+        cards.forEach(function (card) {
+          var tags = cardTags(card);
+          if (tags.indexOf(tag) === -1) return;
+          var text = normalize(card.getAttribute('data-search') || card.textContent);
+          if (query && text.indexOf(query) === -1) return;
+          if (!others.every(function (t) { return tags.indexOf(t) !== -1; })) return;
+          n += 1;
+        });
+        var badge = chip.querySelector('.tag-n');
+        if (badge) badge.textContent = n;
+        chip.classList.toggle('tag-empty', n === 0 && !selected);
+      });
     }
 
     chips.forEach(function (chip) {
