@@ -184,16 +184,19 @@
 <h1 id="drawing-yh-图型示例库">drawing-yh 图型示例库</h1>
 <p>点标签筛选（多选为交集），或搜索标题 / 标签 /
 正文；点图看原图，点源码路径看示例代码。</p>
-<p>33 个示例图型，65 个标签。</p>
+<p>35 个示例图型，71 个标签。</p>
 <div class="gallery-search" role="search" data-gallery-search="">
 <label>Search</label>
 <input type="search" placeholder="Title, tag, text" autocomplete="off" aria-label="Search examples">
 <div class="gallery-search-count" data-gallery-count="">
-33 examples
+35 examples
 </div>
 <div class="tag-filter" role="group" aria-label="Filter by tag">
 <button type="button" class="tag-chip tag-clear" data-tag-clear>
 All
+</button>
+<button type="button" class="tag-chip" data-tag="enrichment" aria-pressed="false">
+enrichment<span class="tag-n">6</span>
 </button>
 <button type="button" class="tag-chip" data-tag="heatmap" aria-pressed="false">
 heatmap<span class="tag-n">6</span>
@@ -204,14 +207,17 @@ single-cell<span class="tag-n">6</span>
 <button type="button" class="tag-chip" data-tag="QC" aria-pressed="false">
 QC<span class="tag-n">4</span>
 </button>
-<button type="button" class="tag-chip" data-tag="enrichment" aria-pressed="false">
-enrichment<span class="tag-n">4</span>
-</button>
 <button type="button" class="tag-chip" data-tag="PCA" aria-pressed="false">
 PCA<span class="tag-n">3</span>
 </button>
 <button type="button" class="tag-chip" data-tag="bubble" aria-pressed="false">
 bubble<span class="tag-n">3</span>
+</button>
+<button type="button" class="tag-chip" data-tag="pathway" aria-pressed="false">
+pathway<span class="tag-n">3</span>
+</button>
+<button type="button" class="tag-chip" data-tag="rescue" aria-pressed="false">
+rescue<span class="tag-n">3</span>
 </button>
 <button type="button" class="tag-chip" data-tag="umap" aria-pressed="false">
 umap<span class="tag-n">3</span>
@@ -237,12 +243,6 @@ effect<span class="tag-n">2</span>
 <button type="button" class="tag-chip" data-tag="matrix" aria-pressed="false">
 matrix<span class="tag-n">2</span>
 </button>
-<button type="button" class="tag-chip" data-tag="pathway" aria-pressed="false">
-pathway<span class="tag-n">2</span>
-</button>
-<button type="button" class="tag-chip" data-tag="rescue" aria-pressed="false">
-rescue<span class="tag-n">2</span>
-</button>
 <button type="button" class="tag-chip" data-tag="scatter" aria-pressed="false">
 scatter<span class="tag-n">2</span>
 </button>
@@ -251,7 +251,7 @@ tile<span class="tag-n">2</span>
 </button>
 <details class="tag-more">
 <summary>
-More tags (47)
+More tags (53)
 </summary>
 <div class="tag-filter-inner">
 <button type="button" class="tag-chip" data-tag="DA" aria-pressed="false">
@@ -268,6 +268,9 @@ aging<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="annotation" aria-pressed="false">
 annotation<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="band" aria-pressed="false">
+band<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="box" aria-pressed="false">
 box<span class="tag-n">1</span>
@@ -317,11 +320,23 @@ dumbbell<span class="tag-n">1</span>
 <button type="button" class="tag-chip" data-tag="feature" aria-pressed="false">
 feature<span class="tag-n">1</span>
 </button>
+<button type="button" class="tag-chip" data-tag="funnel" aria-pressed="false">
+funnel<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="go" aria-pressed="false">
+go<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="grid" aria-pressed="false">
+grid<span class="tag-n">1</span>
+</button>
 <button type="button" class="tag-chip" data-tag="histogram" aria-pressed="false">
 histogram<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="horizontal" aria-pressed="false">
 horizontal<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="hybrid" aria-pressed="false">
+hybrid<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="icon" aria-pressed="false">
 icon<span class="tag-n">1</span>
@@ -385,6 +400,9 @@ tf<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="threshold" aria-pressed="false">
 threshold<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="tissue" aria-pressed="false">
+tissue<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="utility" aria-pressed="false">
 utility<span class="tag-n">1</span>
@@ -720,6 +738,36 @@ Single-cell / Embedding · drawing_yh/compartment_umap.py
 </div>
 </div>
 </article>
+<article class="gallery-card" id="dpmp-pathway-link" data-tags="hybrid|pathway|enrichment|funnel|band" data-search="dpmp-pathway-link Three-stage pathway link Omics Enrichment 把「全量分子按相关系数排序」与「富集通路」连起来：中间色带是枢纽，左侧放大显著项 top-N，右侧是通路富集棒棒糖。 渐变漏斗用 imshow + clip_path 画四边形，保证收聚方向稳定；label_mode=&#39;overlay&#39; 通路名居行中心用白描边压线（原味），&#39;above&#39; 移到行上方完全不压线。 drawing_yh/hybrid_chart/dpmp_pathway_link/main.py hybrid pathway enrichment funnel band">
+<figure>
+<a href="../generated/dpmp_pathway_link.png" class="gallery-zoom" data-lightbox="../generated/dpmp_pathway_link.png" data-caption="Three-stage pathway link" aria-label="放大查看 Three-stage pathway link"><img src="../generated/dpmp_pathway_link.png" alt="Three-stage pathway link"></a>
+</figure>
+<div class="body">
+<h3>
+Three-stage pathway link
+</h3>
+<p>
+把「全量分子按相关系数排序」与「富集通路」连起来：中间色带是枢纽，左侧放大显著项
+top-N，右侧是通路富集棒棒糖。
+</p>
+<p>
+<em>渐变漏斗用 imshow + clip_path
+画四边形，保证收聚方向稳定；label_mode='overlay'
+通路名居行中心用白描边压线（原味），'above' 移到行上方完全不压线。</em>
+</p>
+<div class="gallery-meta">
+Omics / Enrichment · drawing_yh/hybrid_chart/dpmp_pathway_link/main.py
+</div>
+<div class="gallery-tags">
+<span>hybrid</span> <span>pathway</span> <span>enrichment</span>
+<span>funnel</span> <span>band</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/hybrid_chart/dpmp_pathway_link/main.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
 <article class="gallery-card" id="enrichment-dotplot" data-tags="enrichment|dotplot|bubble|pathway" data-search="enrichment-dotplot Enrichment dot plot Omics Enrichment 富集结果按亚群展开的气泡点图。 颜色 = -log10(padj)，大小 = hits，term 按 Jaccard 去重后取 top-N。 drawing_yh/heatmap/enrichment_dotplot.py enrichment dotplot bubble pathway">
 <figure>
 <a href="../generated/enrichment_dotplot.png" class="gallery-zoom" data-lightbox="../generated/enrichment_dotplot.png" data-caption="Enrichment dot plot" aria-label="放大查看 Enrichment dot plot"><img src="../generated/enrichment_dotplot.png" alt="Enrichment dot plot"></a>
@@ -935,6 +983,35 @@ Single-cell / Embedding · drawing_yh/umap_overlay.py
 </div>
 <div class="gallery-links">
 <a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/umap_overlay.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="rescue-go-grid" data-tags="enrichment|go|grid|rescue|tissue" data-search="rescue-go-grid Rescue GO grid Omics Enrichment 多组织 GO 富集分栏列表图：每个组织一块，块内按富集方向分组、逐行一条。 横条长度 = −log10(padj)；term 名按实测宽度自动换行不截断，其下斜体列基因；组织图标取矢量图标库；各栏共享 x 轴便于跨组织比较。 drawing_yh/rescue_go_grid.py enrichment go grid rescue tissue">
+<figure>
+<a href="../generated/rescue_go_grid.png" class="gallery-zoom" data-lightbox="../generated/rescue_go_grid.png" data-caption="Rescue GO grid" aria-label="放大查看 Rescue GO grid"><img src="../generated/rescue_go_grid.png" alt="Rescue GO grid"></a>
+</figure>
+<div class="body">
+<h3>
+Rescue GO grid
+</h3>
+<p>
+多组织 GO 富集分栏列表图：每个组织一块，块内按富集方向分组、逐行一条。
+</p>
+<p>
+<em>横条长度 = −log10(padj)；term
+名按实测宽度自动换行不截断，其下斜体列基因；组织图标取矢量图标库；各栏共享
+x 轴便于跨组织比较。</em>
+</p>
+<div class="gallery-meta">
+Omics / Enrichment · drawing_yh/rescue_go_grid.py
+</div>
+<div class="gallery-tags">
+<span>enrichment</span> <span>go</span> <span>grid</span>
+<span>rescue</span> <span>tissue</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/rescue_go_grid.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
 ↗</a>
 </div>
 </div>

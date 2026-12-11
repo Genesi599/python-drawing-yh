@@ -108,6 +108,10 @@ from .embedding import (                                # noqa: E402
 )
 from .compartment_umap import compartment_umap              # noqa: E402,F401
 from . import compartment_umap                             # noqa: E402,F401
+from .hybrid_chart.dpmp_pathway_link import (              # noqa: E402
+    render_dpmp_pathway_link,
+)
+from . import hybrid_chart                                 # noqa: E402,F401
 from . import embedding                                 # noqa: E402,F401
 from .embedding_domain import (                         # noqa: E402
     GapfilledOutlineResult,
@@ -150,6 +154,7 @@ from . import proportion_strip                          # noqa: E402,F401
 from .pca import parallel_centroid_guides, pca_score_plot, pca_iqr_outlier_screen   # noqa: E402
 from . import pca as pca                                 # noqa: E402,F401
 from .tile_heatmap import tile_heatmap                  # noqa: E402
+from .rescue_go_grid import rescue_go_grid                    # noqa: E402,F401
 from .lollipop import lollipop_plot                     # noqa: E402
 from .cell_schematic import (                           # noqa: E402
     IconPlacement,
@@ -205,6 +210,8 @@ __all__ = [
     "dotplot",
     "embedding",
     "report",
+    # hybrid chart
+    "render_dpmp_pathway_link", "hybrid_chart",
     # network
     "hub_spoke",
     # umap value-overlay
@@ -228,6 +235,7 @@ __all__ = [
     "proportion_strip",
     # tile heatmap (TF-style square-cell)
     "tile_heatmap",
+    "rescue_go_grid",
     # lollipop / stem plot
     "lollipop_plot",
     # flat editable cell schematic

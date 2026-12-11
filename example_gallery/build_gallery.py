@@ -52,6 +52,7 @@ from drawing_yh.heatmap.rescue_arrow import (
     plot_staircase_rescue_heatmap,
 )
 from drawing_yh.proportion_strip import fraction_by_age_figure
+from drawing_yh.rescue_go_grid import rescue_go_grid
 from drawing_yh.tile_heatmap import tile_heatmap
 from drawing_yh.umap_overlay import umap_value_panels
 
@@ -733,6 +734,63 @@ def generate_compartment_umap() -> Path:
     return out
 
 
+def generate_dpmp_pathway_link() -> Path:
+    """三段式关联图：全量色带枢纽 + 左侧 top-N 放大块 + 右侧富集棒棒糖。
+
+    对齐示例源码 drawing_yh/hybrid_chart/dpmp_pathway_link/main.py。
+    """
+    import pandas as pd
+    from drawing_yh.hybrid_chart.dpmp_pathway_link import render_dpmp_pathway_link
+
+    names = ['picolinoylglycine', 'urea', 'S-carboxyethylcysteine', 'cystine',
+             'N2,N2-dimethylguanosine', 'N-linoleoylglycine', 'methylurea',
+             '7-methylguanine', 'N1-methylinosine',
+             'glycochenodeoxycholate 3-sulfate', '11-ketoetiocholanolone glucuronide',
+             'glucose 6-phosphate', 'androsterone sulfate', 'isovalerate (i5:0)',
+             'epiandrosterone sulfate', 'glycylleucine', '3-indoxyl sulfate',
+             'N-acetylhistidine']
+
+    rng = np.random.default_rng(11)
+    n_all = 1034
+    rho_all = rng.normal(0, 0.30, n_all)
+    rho_all[:12] = np.linspace(0.86, 0.55, 12)
+    rho_all[-12:] = np.linspace(-0.55, -0.86, 12)
+    band = pd.DataFrame({'name': ['m%d' % i for i in range(n_all)],
+                         'spearman_rho': rho_all})
+
+    up_sig = pd.DataFrame({
+        'name': names[:10] + ['m%d' % i for i in range(30)],
+        'spearman_rho': np.r_[np.linspace(0.86, 0.60, 10), rng.uniform(0.05, 0.55, 30)],
+    })
+    dn_sig = pd.DataFrame({
+        'name': names[8:18] + ['m%d' % (100 + i) for i in range(16)],
+        'spearman_rho': np.r_[np.linspace(-0.86, -0.60, 10), rng.uniform(-0.55, -0.05, 16)],
+    })
+    significant = pd.concat([up_sig, dn_sig], ignore_index=True)
+
+    out = GEN / "dpmp_pathway_link.png"
+    fig, ax, info = render_dpmp_pathway_link(
+        band=band,
+        significant=significant.sort_values('spearman_rho', ascending=False),
+        up_terms=[('Nicotinate and nicotinamide metabolism', 0.0008),
+                  ('Steroid hormone biosynthesis', 0.0042),
+                  ('Spermidine and Spermine Biosynthesis', 0.0210),
+                  ('Metabolism of vitamins and cofactors', 0.0455)],
+        dn_terms=[('ABC transporters', 0.0113),
+                  ('Glycine and Serine Metabolism', 0.0320),
+                  ('SLC transporter disorders', 0.0601)],
+        members={
+            'Nicotinate and nicotinamide metabolism':
+                'N1-Me-2-pyridone-5-CA; N1-Me-4-pyridone-3-CA',
+            'ABC transporters': 'cystine; urea',
+            'Steroid hormone biosynthesis': 'DHEA-S; androsterone-G; etiocholanolone-G',
+        },
+    )
+    fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
 def generate_heatmap_row_bars() -> Path:
     from drawing_yh import heatmap_with_row_bars
 
@@ -1092,6 +1150,75 @@ def generate_umap_value_panels() -> Path:
     return out
 
 
+def generate_rescue_go_grid() -> Path:
+    """多组织 GO 富集分栏列表图（横条 = -log10 padj，附基因列表与组织图标）。
+
+    数据为合成示例；真实用法见 drawing_yh/rescue_go_grid.py 的 docstring
+    ——模板只作图，显著性筛选交给调用方。
+    """
+    rng = np.random.default_rng(71)
+    tissues = ["liver", "lung", "brain", "spleen", "kidney", "muscle",
+               "lymphnode", "duodenum", "wat"]
+    labels = {"liver": "Liver", "lung": "Lung", "brain": "Brain",
+              "spleen": "Spleen", "kidney": "Kidney", "muscle": "Muscle",
+              "lymphnode": "Lymph node", "duodenum": "Duodenum", "wat": "WAT"}
+    terms = {
+        "up": [
+            ("Regulation Of Cell Migration",
+             "Nt5c1; Flt1; Rock2; Flt4; Serpine1; Fam107a; Stc1"),
+            ("Extracellular Matrix Organization",
+             "Asp; Postn; Gsn; Exoc8; Col12a1; Mmp3; Lamc1"),
+            ("Sprouting Angiogenesis",
+             "Bmper; Flt4; Srf; Kdr; Cdh13; Nrp2; Thbs1"),
+            ("Positive Regulation Of Cytokine Production",
+             "Cd274; Cd40; Ebi3; Ptgs2; Aif1; Il1h1; Dhx58"),
+            ("Regulation Of Inflammatory Response",
+             "Fpr2; Aoah; Ptgs2; Pla2g7; Usp18; Ccl5; Nlrp2"),
+        ],
+        "down": [
+            ("Fatty Acid Catabolic Process",
+             "Abcd2; Slc25a17; Ehhadh; Abhd2; Eci2; Echdc1; Hao1"),
+            ("Alpha-Amino Acid Biosynthetic Process",
+             "Sds; Cps1; Mthfd1; Pah; Sdsl"),
+            ("Response To Insulin",
+             "Selenos; Got1; Insig2; Capn10; Slc2a1; Irs2; Tsc1"),
+            ("Fatty Acid Beta-Oxidation",
+             "Abcd2; Slc25a17; Ehhadh; Ivd; Eci2; Echdc1; Crot"),
+        ],
+    }
+    padj = {"up": [1e-8, 3e-6, 2e-5, 4e-4, 3e-3],
+            "down": [5e-7, 2e-5, 8e-5, 6e-4, 2e-3]}
+    rows = []
+    for tis in tissues:
+        for direction in ("up", "down"):
+            for i, (term, genes) in enumerate(terms[direction]):
+                if rng.random() < 0.18:
+                    continue
+                rows.append({
+                    "tissue": tis, "direction": direction, "term": term,
+                    "genes": genes,
+                    "padj": padj[direction][min(i, len(padj[direction]) - 1)]
+                            * float(rng.uniform(0.6, 1.6)),
+                })
+    df = pd.DataFrame(rows)
+    out = GEN / "rescue_go_grid.png"
+    fig = rescue_go_grid(
+        df,
+        direction_order=["up", "down"],
+        direction_colors={"up": "#5AA6A6", "down": "#DD8452"},
+        direction_labels={
+            "up": "Aging Up-Rescued  (aging up, depletion reverses down)",
+            "down": "Aging Down-Rescued  (aging down, depletion reverses up)",
+        },
+        top_n_per_dir=4, gene_max=6,
+        title="rescue-gene GO terms",
+        tissue_label_map=labels,
+    )
+    save_fig(fig, str(out), also=())
+    plt.close(fig)
+    return out
+
+
 def generate_all() -> dict[str, Path]:
     GEN.mkdir(parents=True, exist_ok=True)
     _raw = {
@@ -1115,6 +1242,7 @@ def generate_all() -> dict[str, Path]:
         "marker_dotplot": _safe_generate("marker_dotplot", generate_marker_dotplot),
         "feature_plot": _safe_generate("feature_plot", generate_feature_plot),
         "compartment_umap": _safe_generate("compartment_umap", generate_compartment_umap),
+        "dpmp_pathway_link": _safe_generate("dpmp_pathway_link", generate_dpmp_pathway_link),
         "enrichment_dotplot": _safe_generate("enrichment_dotplot", generate_enrichment_dotplot),
         "clustermap_annot": _safe_generate("clustermap_annot", generate_clustermap_annot),
         "rescue_arrow_heatmap": _safe_generate("rescue_arrow_heatmap", generate_rescue_arrow_heatmap),
@@ -1123,6 +1251,7 @@ def generate_all() -> dict[str, Path]:
         "fraction_by_age": _safe_generate("fraction_by_age", generate_fraction_by_age),
         "tile_heatmap": _safe_generate("tile_heatmap", generate_tile_heatmap),
         "umap_value_panels": _safe_generate("umap_value_panels", generate_umap_value_panels),
+        "rescue_go_grid": _safe_generate("rescue_go_grid", generate_rescue_go_grid),
         "heatmap_row_bars": _safe_generate("heatmap_row_bars", generate_heatmap_row_bars),
         "oydeg_enrichment_heatmap": _safe_generate("oydeg_enrichment_heatmap", generate_oydeg_enrichment_heatmap),
         "dumbbell": _safe_generate("dumbbell", generate_dumbbell),
@@ -1156,6 +1285,7 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("marker-dotplot", "Single-cell", "Marker expression", "Marker dot plot", generated.get("marker_dotplot"), p / "dotplot.py", "单细胞 marker 表达矩阵。", "颜色=gene-scaled mean(grey-red，默认 scseq 配色)，大小=pct expressed，左侧彩点=cell-type 颜色。", ("single-cell", "marker", "dotplot")),
         Example("feature-plot", "Single-cell", "Embedding", "Embedding feature plot", generated.get("feature_plot"), p / "embedding.py", "基因表达投影到 UMAP/tSNE 的多基因网格。", "共享 grey-red colorbar + 角落 UMAP 箭头轴，按非零百分位裁剪。", ("single-cell", "umap", "feature")),
         Example("compartment-umap", "Single-cell", "Embedding", "Compartment UMAP", generated.get("compartment_umap"), p / "compartment_umap.py", "按 compartment / lineage 分组的 UMAP，每群一个虚线 gap-filled 域轮廓。", "域轮廓按密度膨胀填充、域内标群名（自动防重叠），右侧编号图例带细胞数，图例用 fig.legend 放在坐标区外。", ("single-cell", "umap", "compartment", "domain")),
+        Example("dpmp-pathway-link", "Omics", "Enrichment", "Three-stage pathway link", generated.get("dpmp_pathway_link"), p / "hybrid_chart/dpmp_pathway_link/main.py", "把「全量分子按相关系数排序」与「富集通路」连起来：中间色带是枢纽，左侧放大显著项 top-N，右侧是通路富集棒棒糖。", "渐变漏斗用 imshow + clip_path 画四边形，保证收聚方向稳定；label_mode='overlay' 通路名居行中心用白描边压线（原味），'above' 移到行上方完全不压线。", ("hybrid", "pathway", "enrichment", "funnel", "band")),
         Example("enrichment-dotplot", "Omics", "Enrichment", "Enrichment dot plot", generated.get("enrichment_dotplot"), p / "heatmap/enrichment_dotplot.py", "富集结果按亚群展开的气泡点图。", "颜色 = -log10(padj)，大小 = hits，term 按 Jaccard 去重后取 top-N。", ("enrichment", "dotplot", "bubble", "pathway")),
         Example("heatmap-clustermap-annot", "Omics", "Heatmap", "Clustermap + in-cell values", generated.get("clustermap_annot"), p / "heatmap/heatmap_clustered/clustermap_annot.py", "带格内数值标注与行/列色块的聚类热图。", "行聚类 dendrogram + 列色块分组；数值超过阈值自动反白以保可读。", ("heatmap", "clustermap", "annotation", "dendrogram")),
         Example("rescue-arrow-heatmap", "Quantitative", "Comparison", "Rescue arrow heatmap", generated.get("rescue_arrow_heatmap"), p / "heatmap/rescue_arrow.py", "成对编码「随龄变化」与「干预后回落」的紧凑热图。", "每格两个块箭头：一个指随龄方向、一个指 rescue 方向；背景色编码 padj 显著性。", ("rescue", "arrow", "heatmap", "aging")),
@@ -1164,6 +1294,7 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("fraction-by-age", "Composition", "Proportion", "Fraction by age", generated.get("fraction_by_age"), p / "proportion_strip.py", "Young / Old 比例比较（箱线 + 逐样本散点）。", "每个类别一组箱线，叠加个体点，避免只看均值掩盖个体差异。", ("composition", "proportion", "boxplot", "strip")),
         Example("tile-heatmap", "Omics", "Heatmap", "Square tile heatmap", generated.get("tile_heatmap"), p / "tile_heatmap.py", "TF / 通路活性方形 tile 热图，可叠显著性星号。", "格子强制正方形（跨图物理尺寸一致）；支持分隔线分组与星号标注。", ("heatmap", "tile", "tf", "square")),
         Example("umap-value-panels", "Single-cell", "Embedding", "UMAP value panels", generated.get("umap_value_panels"), p / "umap_overlay.py", "多 panel UMAP 数值叠加（如 log2FC），右侧带质心编号键。", "共享色标、按分位裁剪极值；质心编号与右侧图例一一对应。", ("single-cell", "umap", "overlay", "log2fc")),
+        Example("rescue-go-grid", "Omics", "Enrichment", "Rescue GO grid", generated.get("rescue_go_grid"), p / "rescue_go_grid.py", "多组织 GO 富集分栏列表图：每个组织一块，块内按富集方向分组、逐行一条。", "横条长度 = −log10(padj)；term 名按实测宽度自动换行不截断，其下斜体列基因；组织图标取矢量图标库；各栏共享 x 轴便于跨组织比较。", ("enrichment", "go", "grid", "rescue", "tissue")),
         Example("dumbbell", "Quantitative", "Comparison", "Dumbbell chart", generated.get("dumbbell"), p / "dumbbell.py", "Young vs Old 或处理前后均值比较。", "箭头方向编码升降，适合通讯强度或 pathway score。", ("dumbbell", "comparison")),
         Example("volcano", "Omics", "Differential", "Volcano plot", p / "volcano_plot/Volcano_plot.png", p / "volcano_plot/volcano.py", "差异分析结果，logFC × p-value。", "适合快速筛选显著上/下调。", ("volcano", "DEG")),
         Example("volcano-gene-rails", "Omics", "Differential", "Volcano + gene rails", generated.get("volcano_gene_rails"), p / "volcano_plot/volcano_rails.py", "需要同时展示显著基因名单的差异分析结果。", "两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。", ("volcano", "DEG", "label")),
