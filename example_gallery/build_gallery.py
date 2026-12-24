@@ -41,7 +41,7 @@ from drawing_yh import (
     threshold_scatter,
     venn_diagram,
 )
-from drawing_yh.chord import chord_diagram, lr_role_chord_panel
+from drawing_yh.chord import chord_diagram, lr_role_chord_panel, rim_annotated_directional_chord
 from drawing_yh.compartment_umap import compartment_umap
 from drawing_yh.lollipop import lollipop_plot
 from drawing_yh.network import hub_spoke, pie_enrichment_network
@@ -1396,6 +1396,7 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("michaelis-menten", "Curves", "Dose / enzyme", "Michaelis-Menten curve", p / "michaelis_menten/fig.png", p / "michaelis_menten/MM_curve.py", "酶动力学 Vmax/Km 曲线。", "适合反应速率拟合。", ("curve", "enzyme")),
         Example("chord", "Network", "Flow / relation", "Chord diagram", generated.get("chord_diagram"), p / "chord/main.py", "有向加权网络，如细胞通讯 sender → receiver。", "ribbon 宽度表示权重，颜色跟 sender 对齐。", ("network", "chord")),
         Example("lr-chord-panel", "Network", "Flow / relation", "LR chord panel", generated.get("lr_chord_panel"), p / "chord/main.py", "配体-受体弦图的横向多面板比较。", "共享 legend、可选 rescue 灰边、边编号和方向色，适合 aging / intervention 对照。", ("network", "chord", "ligand-receptor", "panel")),
+        Example("rim-annotated-directional-chord", "Network", "Flow / relation", "Rim-annotated directional chord", OUT / "generated" / "rim_annotated_directional_chord.png", p / "chord/rim_annotated.py", "固定 7 pt 标签的极紧凑单向通讯面板：仅画入选事件，ribbon 颜色区分上调／下调方向，配体／受体写在对应细胞类型弧外。", "`rim_annotated_directional_chord(matrix, names, colors, edge_direction_colors=..., rim_labels=...)`：每事件独立权重与方向色；外环每细胞类型一段实线弧，起止角度与 RGB 精确继承内环；内置交错文字框审计、外环颜色/角度校验和文字净距。图为视网膜–脉络膜 CellChat 项目的批准版式示例。", ("network", "chord", "ligand-receptor", "directional", "segmented-ring", "radial-labels", "compact")),
         Example("hub-spoke", "Network", "Flow / relation", "Hub-spoke network", generated.get("hub_spoke"), p / "network/hub_spoke.py", "中心 TF / ligand 与 target/cell type 的辐射网络。", "适合展示一个核心节点的调控范围。", ("network", "TF")),
         Example("pie-enrichment-network", "Omics", "Enrichment network", "Pie-node enrichment network", generated.get("pie_enrichment_network"), p / "network/pie_enrichment_network.py", "方向成对的功能富集图谱：节点为统一功能概念，饼=细胞类型贡献，大小=唯一基因数，边=共享基因。", "`pie_enrichment_network(panels, palette=..., cell_type_order=...)`：紧凑双面板、功能叶高亮与斜体基因卡；节点用面积编码基因数，右侧为外置细胞类型与真实尺度圆圈图例。", ("network", "enrichment", "pathway", "pie", "single-cell", "cell-type", "compact")),
         Example("tissue-icons", "Utility", "Assets", "Tissue / species icons", p / "icon/lib/brain.png", p / "icon/generate_missing_icons.py", "报告和组合图里的组织/物种图标。", "用于 legend、schematic 或 atlas overview。", ("icon", "utility")),

@@ -23,7 +23,8 @@ LW = 0.3
 def chord_diagram(mat, names=None, order=None, width=0.1, pad=2., gap=0.03,
                   chordwidth=0.7, ax=None, colors=None, cmap=None, alpha=0.7,
                   use_gradient=False, chord_colors=None, start_at=0, extent=360,
-                  directed=False, show=False, **kwargs):
+                  directed=False, show=False, edge_direction_colors=None,
+                  geometry_out=None, **kwargs):
     """
     Plot a chord diagram.
 
@@ -247,13 +248,13 @@ def chord_diagram(mat, names=None, order=None, width=0.1, pad=2., gap=0.03,
         ideogram_arc(start=start_at, end=end, radius=1.0, color=color,
                      width=width, alpha=alpha, ax=ax)
 
-        chord_color = chord_colors[i]
+        node_chord_color = chord_colors[i]
 
         # plot self-chords if directed is False
         if not directed and mat[i, i]:
             start1, end1, _, _ = pos[(i, i)]
             self_chord_arc(start1, end1, radius=1 - width - gap,
-                           chordwidth=0.7*chordwidth, color=chord_color,
+                           chordwidth=0.7*chordwidth, color=node_chord_color,
                            alpha=alpha, ax=ax)
 
         # plot all other chords
@@ -264,7 +265,16 @@ def chord_diagram(mat, names=None, order=None, width=0.1, pad=2., gap=0.03,
             # 让每条 chord 都从 sender_color 渐变到 lighten(sender_color),
             # 同色 chord 也能看出方向
             from matplotlib.colors import to_rgb
-            _sender_rgb = to_rgb(chord_color)
+            # Optional per-edge colour overrides the node colour, while the
+            # gradient still runs from a saturated sender end to a light
+            # receiver end. The receiver stripe uses the matching light end.
+            edge_dir_rgb = None if edge_direction_colors is None else edge_direction_colors.get((i, j))
+            if edge_dir_rgb is not None:
+                _sender_rgb = to_rgb(edge_dir_rgb)
+                chord_color = edge_dir_rgb
+            else:
+                _sender_rgb = to_rgb(node_chord_color)
+                chord_color = node_chord_color
             _lighten_factor = 0.3   # PATCHED: 加深(chord ribbon receiver 端)
             cend = tuple(c + (1 - c) * _lighten_factor for c in _sender_rgb)
 
@@ -288,7 +298,7 @@ def chord_diagram(mat, names=None, order=None, width=0.1, pad=2., gap=0.03,
                     from matplotlib.path import Path as _PA
                     from matplotlib.colors import to_rgb as _to_rgb
                     # PATCHED: stripe 颜色 = lighten(sender, 0.3) — 跟 chord ribbon receiver 端 gradient 同步
-                    _s = _np.array(_to_rgb(chord_colors[i]))
+                    _s = _np.array(_to_rgb(edge_dir_rgb if edge_dir_rgb is not None else chord_colors[i]))
                     sender_clr = tuple(_s + (1 - _s) * 0.3)
                     # PATCHED: stripe 放在 sector arc 内层 — 细 + 不透明
                     stripe_thickness = width * 0.25   # sector arc 厚度的 25%(更细)
@@ -313,7 +323,7 @@ def chord_diagram(mat, names=None, order=None, width=0.1, pad=2., gap=0.03,
             "rotation_mode": "anchor"
         }
 
-        for i, (pos, name, r) in enumerate(zip(nodePos, names, rotation)):
+        for i, (node_p, name, r) in enumerate(zip(nodePos, names, rotation)):
             rotate = rotate_names[i]
             pp = prop.copy()
             pp["color"] = fontcolor[i]
@@ -334,7 +344,7 @@ def chord_diagram(mat, names=None, order=None, width=0.1, pad=2., gap=0.03,
             else:
                 pp["va"] = "bottom"
 
-            ax.text(pos[0], pos[1], name, rotation=pos[2] + rotate, **pp)
+            ax.text(node_p[0], node_p[1], name, rotation=node_p[2] + rotate, **pp)
 
     # configure axis
     ax.set_xlim(-1.1, 1.1)
@@ -347,6 +357,16 @@ def chord_diagram(mat, names=None, order=None, width=0.1, pad=2., gap=0.03,
 
     if show:
         plt.show()
+
+    if geometry_out is not None:
+        # Optional diagnostic geometry for outer annotation tiers: exact
+        # sector intervals are essential for matching an outer ring to the
+        # coloured arcs, and pos gives each link's source/target intervals.
+        geometry_out["arc"] = list(arc)
+        geometry_out["rotation"] = list(rotation)
+        geometry_out["node_pos"] = list(nodePos)
+        geometry_out["pos"] = dict(pos)
+        geometry_out["names"] = list(names)
 
     return nodePos
 
