@@ -364,8 +364,246 @@ def heatmap_with_row_bars(
     return fig, (ax_heat, ax_bars)
 
 
+def relative_expression_heatmap_with_terms(
+    Z,
+    row_labels: Sequence[str],
+    column_labels: Sequence[str],
+    *,
+    row_bars=None,
+    row_colors=None,
+    column_colors=None,
+    vmin: float = -2.0,
+    vmax: float = 2.0,
+    cmap=None,
+    row_label_italic: bool = True,
+    cbar_label: str = "Relative expression (Z-score)",
+    cbar_ticks: Sequence[float] | None = None,
+    bar_xlabel: str = "−log10(padj)",
+    bars_tick_step: float = 5.0,
+    font: int = DEFAULT_FONT_SIZE,
+    row_pitch_in: float = 0.145,
+    col_width_in: float = 0.145,
+    bars_width_in: float = 0.86,
+    bars_gap_in: float = 0.085,
+    bar_height_frac: float = 0.66,
+    bar_text_gap_in: float = 0.035,
+    top_strip_height_in: float = 0.065,
+    top_strip_gap_in: float = 0.012,
+    left_pad_in: float = 0.04,
+    right_pad_in: float = 0.055,
+    label_pad_pt: float = 3.0,
+    top_pad_in: float = 0.04,
+    bottom_band_in: float = 0.72,
+    cbar_position: str = "right_bottom",
+    cbar_width_in: float = 1.50,
+    cbar_height_in: float = 0.043,
+    cbar_bottom_in: float = 0.17,
+    cbar_label_gap_in: float = 0.018,
+):
+    """Compact gene-by-group relative-expression heatmap with terms on bars.
+
+    Reference-style companion to :func:`heatmap_with_row_bars`:
+
+    * rows are genes (italic labels at left), columns are groups with vertical
+      tick labels below; the centred matrix uses a signed teal–cream–gold scale;
+    * optional ``column_colors`` draw a contiguous tile strip above the matrix;
+    * optional ``row_bars`` plot each row's non-negative value on its native
+      scale, with the term drawn in black directly over the bar. Supply
+      light/pastel ``row_colors`` so black labels remain legible on every bar;
+    * no in-figure title: captions carry the statistical definitions;
+    * ``cbar_position='right_bottom'`` tucks the horizontal colour scale into
+      the otherwise unused bottom-right area below the bar-axis label. This
+      lets the bottom margin end just below the rotated column labels, giving
+      a much shorter canvas than stacking colour scale and rotated ticks.
+      ``'below_heat'`` retains the conventional stacked layout.
+
+    All visible text uses one regular-weight Arial size, pure black. Row pitch
+    and column width are physical parameters. Labels are never wrapped, shrunk
+    or rotated to converge the layout. Returns ``(fig, (ax_heat, ax_bars))``.
+    """
+    Z = np.asarray(Z, dtype=float)
+    if Z.ndim != 2:
+        raise ValueError(f"Z must be 2-D (G, P), got shape {Z.shape}")
+    G, P = Z.shape
+    row_labels = [str(v) for v in row_labels]
+    column_labels = [str(v) for v in column_labels]
+    if len(row_labels) != G:
+        raise ValueError(f"row_labels length {len(row_labels)} != Z rows {G}")
+    if len(column_labels) != P:
+        raise ValueError(f"column_labels length {len(column_labels)} != Z columns {P}")
+    if vmax <= vmin:
+        raise ValueError("vmax must exceed vmin")
+    if float(vmin) >= 0 or float(vmax) <= 0:
+        raise ValueError("relative-expression scale must straddle zero")
+    if cbar_position not in {"right_bottom", "below_heat"}:
+        raise ValueError("cbar_position must be 'right_bottom' or 'below_heat'")
+    if not (0 < bar_height_frac <= 1):
+        raise ValueError("bar_height_frac must be in (0, 1]")
+    if min(row_pitch_in, col_width_in, bars_width_in, cbar_width_in, cbar_height_in) <= 0:
+        raise ValueError("physical panel dimensions must be positive")
+
+    if cmap is None:
+        cmap = ["#1B837E", "#6CBDB0", "#E6F1D7", "#F8E7A2", "#F5BC45", "#EA9511"]
+    cmap_obj = _resolve_cmap(cmap)
+    if row_bars is not None:
+        bars = _resolve_row_bars(row_bars, row_labels, 1)
+        for i, row in enumerate(bars):
+            # Empty rows intentionally show no bar/term when no defensible term exists.
+            if row and float(row[0][1]) < 0:
+                raise ValueError(f"negative bar value for {row_labels[i]!r}")
+            if row and "\n" in str(row[0][0]):
+                raise ValueError("term labels must be single-line strings")
+    else:
+        bars = None
+    colors = _resolve_row_colors(row_colors, row_labels, DEFAULT_ROW_COLOR) if bars is not None else None
+    if colors is None and bars is not None:
+        colors = [DEFAULT_ROW_COLOR] * G
+    cols = [str(c) for c in column_colors] if column_colors is not None else None
+    if cols is not None and len(cols) != P:
+        raise ValueError(f"column_colors length {len(cols)} != Z columns {P}")
+
+    # ── measure actual rendered text; canvas follows printed line lengths ──
+    grid_h = G * float(row_pitch_in)
+    grid_w = P * float(col_width_in)
+    top_extra = (float(top_strip_gap_in) + float(top_strip_height_in)) if cols is not None else 0.0
+    H = float(top_pad_in) + top_extra + grid_h + float(bottom_band_in)
+    fig = plt.figure(figsize=(12.0, H), dpi=100, facecolor="white")
+    rend = fig.canvas.get_renderer()
+    probe_style = "italic" if row_label_italic else "normal"
+    row_probes = [fig.text(0.01, 0.5, v, fontsize=font, fontstyle=probe_style, color="black") for v in row_labels]
+    term_probes = ([fig.text(0.01, 0.5, str(row[0][0]), fontsize=font, fontstyle="normal", color="black") for row in bars if row]
+                   if bars is not None else [])
+    fig.canvas.draw()
+    row_label_w = [t.get_window_extent(renderer=rend).width / fig.dpi for t in row_probes]
+    term_w = [t.get_window_extent(renderer=rend).width / fig.dpi for t in term_probes]
+    for t in row_probes + term_probes:
+        t.remove()
+
+    label_pad_in = float(label_pad_pt) / 72.0
+    heat_x = float(left_pad_in) + max(row_label_w) + label_pad_in
+    bars_x = heat_x + grid_w + float(bars_gap_in) if bars is not None else None
+    right_edge = heat_x + grid_w
+    if bars is not None:
+        right_edge = max(right_edge, bars_x + float(bars_width_in),
+                         bars_x + float(bar_text_gap_in) + max(term_w))
+    W = right_edge + float(right_pad_in)
+    fig.set_size_inches(W, H)
+    fig.canvas.draw()
+    grid_bottom = H - float(top_pad_in) - top_extra - grid_h
+
+    # Matrix: signed relative expression, zero centred on pale cream.
+    ax_heat = fig.add_axes([heat_x / W, grid_bottom / H, grid_w / W, grid_h / H])
+    im = ax_heat.imshow(
+        Z, aspect="auto", interpolation="nearest", cmap=cmap_obj,
+        vmin=float(vmin), vmax=float(vmax), origin="upper",
+    )
+    ax_heat.set_xlim(-0.5, P - 0.5)
+    ax_heat.set_ylim(G - 0.5, -0.5)
+    ax_heat.set_xticks(np.arange(P))
+    ax_heat.set_xticklabels(column_labels, rotation=90, ha="center", va="top", fontsize=font)
+    ax_heat.set_yticks(np.arange(G))
+    ax_heat.set_yticklabels(row_labels, fontsize=font, fontstyle=probe_style)
+    ax_heat.tick_params(axis="x", length=2.2, width=0.5, pad=1.8, colors="black", direction="out")
+    ax_heat.tick_params(axis="y", length=2.2, width=0.5, pad=float(label_pad_pt), colors="black", direction="out")
+    for ticklab in list(ax_heat.get_xticklabels()) + list(ax_heat.get_yticklabels()):
+        ticklab.set_fontweight("normal")
+        ticklab.set_color("black")
+    for sp in ax_heat.spines.values():
+        sp.set_visible(True)
+        sp.set_color("black")
+        sp.set_linewidth(0.6)
+
+    if cols is not None:
+        from matplotlib.colors import to_rgb
+
+        top_y = grid_bottom + grid_h + float(top_strip_gap_in)
+        strip_ax = fig.add_axes([heat_x / W, top_y / H, grid_w / W, float(top_strip_height_in) / H])
+        rgb = np.asarray([to_rgb(c) for c in cols], dtype=float).reshape(1, P, 3)
+        strip_ax.imshow(rgb, aspect="auto", interpolation="nearest", origin="upper")
+        strip_ax.set_xlim(-0.5, P - 0.5)
+        strip_ax.set_ylim(0.5, -0.5)
+        strip_ax.set_xticks([])
+        strip_ax.set_yticks([])
+        for sp in strip_ax.spines.values():
+            sp.set_visible(True)
+            sp.set_color("black")
+            sp.set_linewidth(0.40)
+
+    ax_bars = None
+    if bars is not None:
+        ax_bars = fig.add_axes([bars_x / W, grid_bottom / H, float(bars_width_in) / W, grid_h / H])
+        vals = np.asarray([float(row[0][1]) if row else 0.0 for row in bars], dtype=float)
+        ax_bars.barh(
+            np.arange(G), vals, height=float(bar_height_frac), color=colors,
+            edgecolor="none", linewidth=0, alpha=1.0, zorder=2,
+        )
+        ax_bars.set_ylim(G - 0.5, -0.5)
+        ax_bars.set_xlim(0.0, float(vals.max()) * 1.06 if vals.max() > 0 else 1.0)
+        if bars_tick_step and bars_tick_step > 0:
+            ax_bars.xaxis.set_major_locator(mticker.MultipleLocator(float(bars_tick_step)))
+        ax_bars.tick_params(axis="x", labelsize=font, colors="black", length=2.2, width=0.5, pad=1.9,
+                            direction="out")
+        ax_bars.tick_params(axis="y", left=False, labelleft=False)
+        for ticklab in ax_bars.get_xticklabels():
+            ticklab.set_fontweight("normal")
+            ticklab.set_color("black")
+        for name in ("top", "right", "left"):
+            ax_bars.spines[name].set_visible(False)
+        ax_bars.spines["bottom"].set_color("black")
+        ax_bars.spines["bottom"].set_linewidth(0.6)
+        ax_bars.set_ylabel("")
+        ax_bars.set_xlabel(bar_xlabel, fontsize=font, fontweight="normal", color="black", labelpad=2.4)
+
+        for gi, row in enumerate(bars):
+            if not row:
+                continue
+            y_in = grid_bottom + grid_h - (gi + 0.5) * float(row_pitch_in)
+            fig.text(
+                (bars_x + float(bar_text_gap_in)) / W, y_in / H, str(row[0][0]),
+                ha="left", va="center", fontsize=font, fontstyle="normal", fontweight="normal",
+                color="black", clip_on=False,
+            )
+
+    # Signed colour scale: compact, zero included and explicitly ticked.
+    if cbar_ticks is None:
+        ticks = [float(vmin), 0.0, float(vmax)]
+        if float(vmax) - float(vmin) >= 3.5:
+            ticks = sorted(set(ticks + [float(vmin) / 2.0, float(vmax) / 2.0]))
+    else:
+        ticks = [float(v) for v in cbar_ticks]
+    if cbar_position == "below_heat":
+        cb_w = grid_w * 0.66
+        cb_x = heat_x + (grid_w - cb_w) / 2.0
+        cb_bottom = float(cbar_bottom_in)
+        cb_label_pad = 0.025
+    else:
+        cb_w = float(cbar_width_in)
+        right_span = (bars_x if bars is not None else heat_x + grid_w)
+        cb_x = (right_span + right_edge) / 2.0 - cb_w / 2.0
+        cb_x = min(max(cb_x, heat_x + grid_w * 0.12), W - float(right_pad_in) - cb_w)
+        cb_bottom = float(cbar_bottom_in)
+        cb_label_pad = float(cbar_label_gap_in)
+    cb_h = float(cbar_height_in)
+    cbax = fig.add_axes([cb_x / W, cb_bottom / H, cb_w / W, cb_h / H])
+    cbar = fig.colorbar(im, cax=cbax, orientation="horizontal")
+    cbar.set_ticks(ticks)
+    cbar.ax.tick_params(labelsize=font, colors="black", pad=1.6, length=2.0, width=0.45)
+    for ticklab in cbar.ax.get_xticklabels():
+        ticklab.set_fontweight("normal")
+        ticklab.set_color("black")
+    cbar.outline.set_linewidth(0.5)
+    cbar.outline.set_edgecolor("black")
+    fig.text(
+        (cb_x + cb_w / 2.0) / W, (cb_bottom + cb_h + cb_label_pad) / H, cbar_label,
+        ha="center", va="bottom", fontsize=font, fontweight="normal", color="black",
+    )
+    fig.canvas.draw()
+    return fig, (ax_heat, ax_bars)
+
+
 __all__ = [
     "heatmap_with_row_bars",
+    "relative_expression_heatmap_with_terms",
     "wrap_text",
     "DEFAULT_ROW_COLOR",
     "DIVERGING_COLORS",
