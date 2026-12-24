@@ -129,6 +129,7 @@ from .heatmap import (heatmap_with_row_bars, clustermap_annot,  # noqa: E402
                       plot_staircase_rescue_heatmap, missingness_matrix)
 from . import report                                    # noqa: E402,F401
 from .network import hub_spoke                          # noqa: E402
+from .network import pie_enrichment_network              # noqa: E402
 from .volcano_plot import volcano, volcano_with_gene_rails   # noqa: E402
 from .umap_overlay import (                             # noqa: E402
     DA_CMAP, GRAY_NA,
@@ -214,6 +215,7 @@ __all__ = [
     "render_dpmp_pathway_link", "hybrid_chart",
     # network
     "hub_spoke",
+    "pie_enrichment_network",
     # umap value-overlay
     "DA_CMAP", "GRAY_NA",
     "draw_da_umap_panel", "build_key_lines", "umap_value_panels",

@@ -44,7 +44,7 @@ from drawing_yh import (
 from drawing_yh.chord import chord_diagram, lr_role_chord_panel
 from drawing_yh.compartment_umap import compartment_umap
 from drawing_yh.lollipop import lollipop_plot
-from drawing_yh.network import hub_spoke
+from drawing_yh.network import hub_spoke, pie_enrichment_network
 from drawing_yh.heatmap.enrichment_dotplot import plot_enrichment_dotplot
 from drawing_yh.heatmap.heatmap_clustered import clustermap_annot
 from drawing_yh.heatmap.rescue_arrow import (
@@ -645,6 +645,84 @@ def generate_lr_chord_panel() -> Path:
         wspace=0.0,
     )
     fig.savefig(out, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def generate_pie_enrichment_network() -> Path:
+    """Synthetic, self-contained demo of the compact pie-node enrichment map."""
+    rng = np.random.default_rng(20261224)
+    out = GEN / "pie_enrichment_network.png"
+    cell_types = [f"Subtype {i + 1:02d}" for i in range(21)]
+    cmap = plt.get_cmap("tab20")
+    palette = {ct: matplotlib.colors.to_hex(cmap(i % 20)) if i < 20 else "#8C6D4F" for i, ct in enumerate(cell_types)}
+    spec = [
+        ("Up", "#B58A22", "#FFFDF7", "GO, KEGG & Reactome unified terms\nHigher in condition A", "up",
+         [("projection", 45, "Axon guidance &\nneuronal morphogenesis", 4, (95, 235)),
+          ("neurodevelopment", 0, "Neural development\n& cell migration", 2, (135, 220)),
+          ("synapse", -45, "Synaptic transmission\n& plasticity", 6, (80, 165)),
+          ("vesicle", -90, "Vesicular transport,\nendocytosis & axonal traffic", 2, (130, 285)),
+          ("photo", -135, "Phototransduction &\nphotoreception", 2, (75, 130)),
+          ("cation", 180, "Calcium & monoatomic\ncation transport", 3, (75, 135)),
+          ("signalling", 135, "GPCR, RTK & RHO\nGTPase signalling", 3, (80, 150)),
+          ("phosphorylation", 90, "Protein\nphosphorylation", 1, (190, 240))]),
+        ("Down", "#147D6B", "#F8FCFB", "GO, KEGG & Reactome unified terms\nLower in condition A", "down",
+         [("adhesion", 118, "Cell adhesion &\nactin cytoskeleton", 4, (85, 155)),
+          ("signalling", 65, "RHO-RTK, MAPK, WNT\n& Hedgehog signalling", 6, (85, 165)),
+          ("photo", 15, "Phototransduction &\nvisual perception", 2, (65, 115)),
+          ("ion", -25, "Calcium & ion-channel\nsignalling and transport", 5, (75, 150)),
+          ("neurodevelopment", -80, "Neural development,\nneurogenesis & migration", 3, (115, 220)),
+          ("projection", -135, "Axon guidance &\nneuron morphogenesis", 2, (95, 180)),
+          ("synapse", 170, "Synaptic transmission,\nplasticity & assembly", 4, (80, 145))])]
+    label_xy = {
+        "Up": {"projection": (0.868, 0.836), "neurodevelopment": (0.975, 0.194), "synapse": (0.412, -0.236),
+               "vesicle": (0.030, -0.925), "photo": (-0.700, -0.645), "cation": (-0.995, -0.235),
+               "signalling": (-0.775, 0.750), "phosphorylation": (0.000, 0.875)},
+        "Down": {"photo": (0.805, 0.138), "ion": (0.900, -0.742), "neurodevelopment": (0.160, -0.945),
+                 "projection": (-0.660, -0.690), "synapse": (-0.995, -0.190), "adhesion": (-0.490, 0.885),
+                 "signalling": (0.410, 0.895)},
+    }
+    anchors = {"Up": dict((g, (x * 1.22, y * 1.22, "center")) for g, (x, y) in label_xy["Up"].items()),
+               "Down": dict((g, (x * 1.22, y * 1.22, "right" if g == "photo" else "center")) for g, (x, y) in label_xy["Down"].items())}
+    # Compact demo fixture: node positions and gene-set sizes mirror the audited
+    # layout; pie compositions, labels, links and illustrative callout symbols
+    # below are synthetic and generated deterministically.
+    demo = json.loads((OUT / "assets" / "pie_enrichment_demo_layout.json").read_text(encoding="utf-8"))
+    panels = []
+    for key, accent, bg, side, arrow, groups in spec:
+        nodes, edges, layout = [], [], {}
+        for gid, angle, label_text, count, _range in groups:
+            members = [row for row in demo[key] if row["group"] == gid]
+            assert len(members) == count
+            for j, row in enumerate(members):
+                nid, value = row["id"], int(row["value"])
+                layout[nid] = (row["x"], row["y"])
+                active = rng.choice(len(cell_types), size=int(rng.integers(4, 14)), replace=False)
+                raw = rng.gamma(1.4, 1.0, len(active)); raw = raw / raw.sum()
+                comp = {cell_types[int(a)]: float(value * w) for a, w in zip(active, raw)}
+                # Correct rounding drift on the final component.
+                last = max(comp, key=comp.get); comp[last] += value - sum(comp.values())
+                nodes.append({"id": nid, "label": f"{gid.title()} concept {j + 1}", "group": gid,
+                              "value": value, "composition": comp})
+        ids = [nd["id"] for nd in nodes]
+        for i, a in enumerate(ids):
+            for b in ids[i + 1:]:
+                same = next(nd["group"] for nd in nodes if nd["id"] == a) == next(nd["group"] for nd in nodes if nd["id"] == b)
+                p = 0.56 if same else 0.055
+                if rng.random() < p:
+                    edges.append({"source": a, "target": b, "weight": float(rng.uniform(0.18, 0.76) if same else rng.uniform(0.16, 0.40))})
+        for i in range(len(ids) - 1):
+            if not any(e["source"] == ids[i] and e["target"] == ids[i + 1] for e in edges):
+                edges.append({"source": ids[i], "target": ids[i + 1], "weight": float(rng.uniform(0.20, 0.33))})
+        groups_dict = {gid: {"angle": float(angle), "label": lab, "label_xy": anchors[key][gid]} for gid, angle, lab, *_ in groups}
+        panels.append({"key": key, "accent": accent, "background": bg, "side_label": side, "arrow": arrow,
+                       "nodes": nodes, "edges": edges, "groups": groups_dict, "layout": layout})
+    panels[0]["highlight"] = {"groups": ["synapse"], "fill": "#FBEBC1", "stroke": "#E6B322", "label_bg": "#FFF9E8",
+                               "card": {"genes": ["GRIN1", "GRIA1", "DLG4", "SYP", "BDNF", "NRGN"], "xy": (1.605, -0.45), "facecolor": "white"}}
+    panels[1]["highlight"] = {"groups": ["ion"], "fill": "#D8F0EA", "stroke": "#0E8F79", "label_bg": "#EFF9F6",
+                               "card": {"genes": ["ANK2", "ANK3", "KCNB1", "RYR2", "ITPR2", "HCN1"], "xy": (1.605, -0.255), "facecolor": "#FBFEFD"}}
+    fig, _info = pie_enrichment_network(panels, palette=palette, cell_type_order=cell_types)
+    fig.savefig(out, dpi=220)
     plt.close(fig)
     return out
 
@@ -1259,6 +1337,7 @@ def generate_all() -> dict[str, Path]:
         "chord_diagram": _safe_generate("chord_diagram", generate_chord),
         "lr_chord_panel": _safe_generate("lr_chord_panel", generate_lr_chord_panel),
         "hub_spoke": _safe_generate("hub_spoke", generate_hub_spoke),
+        "pie_enrichment_network": _safe_generate("pie_enrichment_network", generate_pie_enrichment_network),
     }
     return {k: v for k, v in _raw.items() if v is not None}
 
@@ -1318,6 +1397,7 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("chord", "Network", "Flow / relation", "Chord diagram", generated.get("chord_diagram"), p / "chord/main.py", "有向加权网络，如细胞通讯 sender → receiver。", "ribbon 宽度表示权重，颜色跟 sender 对齐。", ("network", "chord")),
         Example("lr-chord-panel", "Network", "Flow / relation", "LR chord panel", generated.get("lr_chord_panel"), p / "chord/main.py", "配体-受体弦图的横向多面板比较。", "共享 legend、可选 rescue 灰边、边编号和方向色，适合 aging / intervention 对照。", ("network", "chord", "ligand-receptor", "panel")),
         Example("hub-spoke", "Network", "Flow / relation", "Hub-spoke network", generated.get("hub_spoke"), p / "network/hub_spoke.py", "中心 TF / ligand 与 target/cell type 的辐射网络。", "适合展示一个核心节点的调控范围。", ("network", "TF")),
+        Example("pie-enrichment-network", "Omics", "Enrichment network", "Pie-node enrichment network", generated.get("pie_enrichment_network"), p / "network/pie_enrichment_network.py", "方向成对的功能富集图谱：节点为统一功能概念，饼=细胞类型贡献，大小=唯一基因数，边=共享基因。", "`pie_enrichment_network(panels, palette=..., cell_type_order=...)`：紧凑双面板、功能叶高亮与斜体基因卡；节点用面积编码基因数，右侧为外置细胞类型与真实尺度圆圈图例。", ("network", "enrichment", "pathway", "pie", "single-cell", "cell-type", "compact")),
         Example("tissue-icons", "Utility", "Assets", "Tissue / species icons", p / "icon/lib/brain.png", p / "icon/generate_missing_icons.py", "报告和组合图里的组织/物种图标。", "用于 legend、schematic 或 atlas overview。", ("icon", "utility")),
         Example("flat-cell-schematic", "Utility", "Assets", "Flat cell schematic", p / "cell_schematic/templates/flat_eukaryotic_cell_preview.png", p / "cell_schematic/__init__.py", "亚细胞定位、细胞器分布和蛋白定位总览。", "可编辑 SVG + placement 列表；可控制细胞器数量、位置、大小和旋转，并附锚点与素材许可。", ("cell", "organelle", "localization", "schematic")),
     ]

@@ -1,0 +1,349 @@
+{
+ "Up": [
+  {
+   "id": "U01",
+   "group": "projection",
+   "value": 142,
+   "x": 0.685116,
+   "y": 0.573897
+  },
+  {
+   "id": "U02",
+   "group": "projection",
+   "value": 241,
+   "x": 0.894894,
+   "y": 0.588924
+  },
+  {
+   "id": "U03",
+   "group": "neurodevelopment",
+   "value": 150,
+   "x": 1.230661,
+   "y": 0.02545
+  },
+  {
+   "id": "U04",
+   "group": "neurodevelopment",
+   "value": 143,
+   "x": 1.158257,
+   "y": -0.147397
+  },
+  {
+   "id": "U05",
+   "group": "projection",
+   "value": 63,
+   "x": 0.823217,
+   "y": 0.811284
+  },
+  {
+   "id": "U06",
+   "group": "projection",
+   "value": 14,
+   "x": 1.00976,
+   "y": 0.478068
+  },
+  {
+   "id": "U07",
+   "group": "synapse",
+   "value": 55,
+   "x": 0.792081,
+   "y": -0.758447
+  },
+  {
+   "id": "U08",
+   "group": "synapse",
+   "value": 30,
+   "x": 1.088473,
+   "y": -0.481282
+  },
+  {
+   "id": "U09",
+   "group": "synapse",
+   "value": 106,
+   "x": 0.86554,
+   "y": -0.593507
+  },
+  {
+   "id": "U10",
+   "group": "synapse",
+   "value": 55,
+   "x": 0.811345,
+   "y": -0.463365
+  },
+  {
+   "id": "U11",
+   "group": "synapse",
+   "value": 71,
+   "x": 0.608947,
+   "y": -0.517781
+  },
+  {
+   "id": "U12",
+   "group": "synapse",
+   "value": 33,
+   "x": 1.02615,
+   "y": -0.838282
+  },
+  {
+   "id": "U13",
+   "group": "vesicle",
+   "value": 277,
+   "x": -0.011794,
+   "y": -0.847001
+  },
+  {
+   "id": "U14",
+   "group": "vesicle",
+   "value": 35,
+   "x": 0.086712,
+   "y": -0.701667
+  },
+  {
+   "id": "U15",
+   "group": "phosphorylation",
+   "value": 216,
+   "x": 0.0,
+   "y": 0.8296
+  },
+  {
+   "id": "U16",
+   "group": "signalling",
+   "value": 98,
+   "x": -0.737684,
+   "y": 0.684459
+  },
+  {
+   "id": "U17",
+   "group": "signalling",
+   "value": 160,
+   "x": -0.875249,
+   "y": 0.576337
+  },
+  {
+   "id": "U18",
+   "group": "signalling",
+   "value": 127,
+   "x": -1.058584,
+   "y": 0.595344
+  },
+  {
+   "id": "U19",
+   "group": "cation",
+   "value": 62,
+   "x": -1.4062,
+   "y": -0.05645
+  },
+  {
+   "id": "U20",
+   "group": "cation",
+   "value": 59,
+   "x": -1.221443,
+   "y": -0.002385
+  },
+  {
+   "id": "U21",
+   "group": "cation",
+   "value": 112,
+   "x": -1.146543,
+   "y": 0.12139
+  },
+  {
+   "id": "U22",
+   "group": "photo",
+   "value": 37,
+   "x": -0.86267,
+   "y": -0.586616
+  },
+  {
+   "id": "U23",
+   "group": "photo",
+   "value": 25,
+   "x": -0.824913,
+   "y": -0.460452
+  }
+ ],
+ "Down": [
+  {
+   "id": "D01",
+   "group": "neurodevelopment",
+   "value": 148,
+   "x": 0.219669,
+   "y": -0.818491
+  },
+  {
+   "id": "D02",
+   "group": "neurodevelopment",
+   "value": 61,
+   "x": 0.326891,
+   "y": -0.96575
+  },
+  {
+   "id": "D03",
+   "group": "neurodevelopment",
+   "value": 71,
+   "x": 0.061303,
+   "y": -0.788225
+  },
+  {
+   "id": "D04",
+   "group": "projection",
+   "value": 50,
+   "x": -0.72336,
+   "y": -0.576637
+  },
+  {
+   "id": "D05",
+   "group": "projection",
+   "value": 111,
+   "x": -0.862957,
+   "y": -0.586636
+  },
+  {
+   "id": "D06",
+   "group": "synapse",
+   "value": 39,
+   "x": -1.246343,
+   "y": 0.314705
+  },
+  {
+   "id": "D07",
+   "group": "synapse",
+   "value": 17,
+   "x": -1.201465,
+   "y": 0.144059
+  },
+  {
+   "id": "D08",
+   "group": "synapse",
+   "value": 58,
+   "x": -1.080097,
+   "y": 0.068196
+  },
+  {
+   "id": "D09",
+   "group": "synapse",
+   "value": 34,
+   "x": -1.31745,
+   "y": -0.055853
+  },
+  {
+   "id": "D10",
+   "group": "adhesion",
+   "value": 61,
+   "x": -0.535555,
+   "y": 0.904763
+  },
+  {
+   "id": "D11",
+   "group": "adhesion",
+   "value": 53,
+   "x": -0.572755,
+   "y": 0.732493
+  },
+  {
+   "id": "D12",
+   "group": "adhesion",
+   "value": 45,
+   "x": -0.497649,
+   "y": 0.615078
+  },
+  {
+   "id": "D13",
+   "group": "adhesion",
+   "value": 12,
+   "x": -0.768651,
+   "y": 0.598543
+  },
+  {
+   "id": "D14",
+   "group": "signalling",
+   "value": 104,
+   "x": 0.408277,
+   "y": 0.537465
+  },
+  {
+   "id": "D15",
+   "group": "signalling",
+   "value": 42,
+   "x": 0.457337,
+   "y": 0.927742
+  },
+  {
+   "id": "D16",
+   "group": "signalling",
+   "value": 40,
+   "x": 0.515594,
+   "y": 0.751873
+  },
+  {
+   "id": "D17",
+   "group": "signalling",
+   "value": 27,
+   "x": 0.759904,
+   "y": 0.846111
+  },
+  {
+   "id": "D18",
+   "group": "signalling",
+   "value": 14,
+   "x": 0.221158,
+   "y": 0.853601
+  },
+  {
+   "id": "D19",
+   "group": "signalling",
+   "value": 79,
+   "x": 0.63047,
+   "y": 0.688994
+  },
+  {
+   "id": "D20",
+   "group": "ion",
+   "value": 30,
+   "x": 1.289633,
+   "y": -0.318136
+  },
+  {
+   "id": "D21",
+   "group": "ion",
+   "value": 36,
+   "x": 1.105696,
+   "y": -0.350604
+  },
+  {
+   "id": "D22",
+   "group": "ion",
+   "value": 22,
+   "x": 0.891125,
+   "y": -0.225271
+  },
+  {
+   "id": "D23",
+   "group": "ion",
+   "value": 31,
+   "x": 1.180106,
+   "y": -0.600262
+  },
+  {
+   "id": "D24",
+   "group": "ion",
+   "value": 35,
+   "x": 1.021907,
+   "y": -0.45561
+  },
+  {
+   "id": "D25",
+   "group": "photo",
+   "value": 18,
+   "x": 1.17843,
+   "y": 0.214716
+  },
+  {
+   "id": "D26",
+   "group": "photo",
+   "value": 24,
+   "x": 1.078622,
+   "y": 0.123202
+  }
+ ]
+}
