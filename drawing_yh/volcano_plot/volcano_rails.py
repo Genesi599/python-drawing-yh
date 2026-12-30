@@ -67,6 +67,7 @@ def volcano_with_gene_rails(
     fc_cutoff: float = 0.25,
     top_per_direction: int = 20,
     rank_by: str = "effect",
+    significance_exponent: float = 1.0,
     label_wrap: Optional[int] = None,
     up_cmap: Sequence[str] = ("#F8C9C2", "#7E0A02"),
     down_cmap: Sequence[str] = ("#BDD9F0", "#05264A"),
@@ -75,6 +76,7 @@ def volcano_with_gene_rails(
     level_shades: Sequence[float] = (0.16, 0.38, 0.60, 0.80, 1.0),
     figsize: tuple = (6.89, 3.90),
     chip_size_pt2: float = 21,
+    label_gap_frac: float = 0.030,
     leader_stub_frac: float = 0.085,
     leader_lw: float = 0.75,
     leader_alpha: float = 0.70,
@@ -88,6 +90,7 @@ def volcano_with_gene_rails(
     ylabel: Optional[str] = None,
     xlim_pad: float = 1.36,
     height_pad: float = 1.04,
+    rail_xmax: Optional[float] = None,
     audit: bool = True,
     ax=None,
     mark_col: Optional[str] = None,
@@ -132,12 +135,20 @@ def volcano_with_gene_rails(
     rank_by : {"effect", "combined"}
         名单排序依据：``effect`` = 仅按 |effect| 降序（默认，向后兼容）；
         ``combined`` = 按 |effect| × −log10(p) 降序，同时兼顾效应量与显著性。
+    significance_exponent : float
+        Used only with ``rank_by="combined"``. Display score is
+        ``|effect| * (-log10(p))**significance_exponent``. Default 1.0 preserves
+        existing ranking; values above 1 give statistical significance more weight.
     level_edges : Sequence[float] | None
         |effect| 分档边界；缺省按 ``fc_cutoff`` 到数据最大 |effect| 等分 4 段。
     level_shades : Sequence[float]
         各档在色阶上的位置（0=最浅，1=最深），档位越高越深。
     figsize : tuple
         默认双栏 6.89 × 3.90 in（8 pt 文本下 20+20 标签的最小高度）。
+    label_gap_frac : float
+        色块中心到基因名锚点的水平间距，按 ``rail_xmax``（未指定时为数据最大
+        |effect|）的比例计。默认 0.030 保持原布局；紧凑小图可适当增大，使文字
+        与色块边缘之间留出可见白隙而不改变字号或基因位置。
 
     Returns
     -------
@@ -199,7 +210,12 @@ def volcano_with_gene_rails(
 
     # 名单排序：默认按 |effect|；combined = |effect| × −log10(p)，兼顾效应量与显著性
     if rank_by == "combined":
-        plotted["rank_score"] = plotted["abs_effect"] * plotted["neglog10_p"].clip(lower=1e-12)
+        if not np.isfinite(significance_exponent) or significance_exponent <= 0:
+            raise ValueError("significance_exponent must be finite and > 0")
+        plotted["rank_score"] = (
+            plotted["abs_effect"]
+            * plotted["neglog10_p"].clip(lower=1e-12).pow(float(significance_exponent))
+        )
         rank_col = "rank_score"
     else:
         rank_col = "abs_effect"
@@ -291,7 +307,14 @@ def volcano_with_gene_rails(
         ax.axvline(threshold, color=threshold_color, linewidth=threshold_lw,
                    linestyle=(0, (4, 3)), zorder=threshold_zorder)
 
-    x_max = max(float(plotted["abs_effect"].max()), fc_cutoff * 1.2)
+    data_xmax = max(float(plotted["abs_effect"].max()), fc_cutoff * 1.2)
+    # Optional fixed rail geometry for multi-panel figures: all panels can place
+    # their coloured chips/text columns at the same x coordinate even when their
+    # observed effect ranges differ. Default None keeps every existing panel
+    # geometry unchanged. The value must cover the actual data range.
+    if rail_xmax is not None and float(rail_xmax) < data_xmax:
+        raise ValueError(f"rail_xmax={rail_xmax} is smaller than panel data range {data_xmax}")
+    x_max = float(rail_xmax) if rail_xmax is not None else data_xmax
     y_max = max(float(plotted["neglog10_p"].max()), -np.log10(p_cutoff) * 3)
     ax.set_xlim(-x_max * xlim_pad, x_max * xlim_pad)
     ax.set_ylim(0, y_max * height_pad)
@@ -317,7 +340,7 @@ def volcano_with_gene_rails(
     chip_side_px = float(np.sqrt(chip_size_pt2)) * fig.dpi / 72.0
     chip_half_px = chip_side_px / 2.0
     chip_base = x_max * 1.055
-    gap = x_max * 0.030
+    gap = x_max * label_gap_frac
     y_top = y_max * 0.985
     y_bottom = max(fdr_y + y_max * rail_bottom_pad_frac, fdr_y * 1.02)
 

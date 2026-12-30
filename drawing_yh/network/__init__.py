@@ -29,6 +29,7 @@ from .edges import cubic_bezier_samples, quadratic_bezier_samples, bundled_arc
 from .palette import MODULE_PALETTE, module_palette, lighten_hex, darken_hex
 from .hub_spoke import hub_spoke
 from .pie_enrichment_network import pie_enrichment_network
+from .embedding_regulatory_network import embedding_regulatory_network
 
 __all__ = [
     "plot_modular_network",
@@ -49,4 +50,5 @@ __all__ = [
     "darken_hex",
     "hub_spoke",
     "pie_enrichment_network",
+    "embedding_regulatory_network",
 ]

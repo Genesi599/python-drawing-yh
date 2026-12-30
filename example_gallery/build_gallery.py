@@ -30,6 +30,7 @@ from drawing_yh import (
     grouped_stack_bar,
     hist_panel,
     marker_dotplot,
+    diverging_dot_matrix,
     parallel_centroid_guides,
     pca_score_plot,
     pca_iqr_outlier_screen,
@@ -44,7 +45,7 @@ from drawing_yh import (
 from drawing_yh.chord import chord_diagram, lr_role_chord_panel, rim_annotated_directional_chord
 from drawing_yh.compartment_umap import compartment_umap
 from drawing_yh.lollipop import lollipop_plot
-from drawing_yh.network import hub_spoke, pie_enrichment_network
+from drawing_yh.network import embedding_regulatory_network, hub_spoke, pie_enrichment_network
 from drawing_yh.heatmap.enrichment_dotplot import plot_enrichment_dotplot
 from drawing_yh.heatmap.heatmap_clustered import clustermap_annot
 from drawing_yh.heatmap.rescue_arrow import (
@@ -649,6 +650,44 @@ def generate_lr_chord_panel() -> Path:
     return out
 
 
+def generate_diverging_dot_matrix() -> Path:
+    """Synthetic signed-effect x p-value matrix showing the approved compact layout."""
+    from matplotlib.colors import to_hex
+    from matplotlib import colormaps
+
+    rng = np.random.default_rng(241224)
+    rows = [f"CT{i:02d}" for i in range(21)]
+    cols = [f"TF{j:02d}" for j in range(15)]
+    # Deterministic synthetic data: ten positive-direction columns and five negative.
+    effect = rng.normal(0.0, 0.22, size=(len(rows), len(cols)))
+    effect[:, :10] += rng.gamma(2.0, 0.14, size=(len(rows), 10))
+    effect[:, 10:] -= rng.gamma(2.0, 0.13, size=(len(rows), 5))
+    strength = np.linspace(0.55, 0.0, len(rows))[:, None]
+    effect[:, :10] += strength * rng.uniform(0.15, 0.85, size=(len(rows), 10))
+    effect[:, 10:] -= strength * rng.uniform(0.10, 0.60, size=(len(rows), 5))
+    effect = np.clip(effect, -1.05, 1.05)
+    score = np.clip(0.35 + 1.35 * np.abs(effect) + rng.gamma(1.1, 0.60, size=effect.shape), 0.0, 3.8085)
+    pvals = 10.0 ** (-score)
+    data = pd.DataFrame({
+        "cell_type": np.repeat(rows, len(cols)),
+        "tf": np.tile(cols, len(rows)),
+        "delta_activity": effect.ravel(),
+        "pvalue": pvals.ravel(),
+    })
+    palette20 = colormaps["tab20"]
+    row_colors = {r: to_hex(palette20((i % 20) / 20.0)) for i, r in enumerate(rows)}
+    fig, _, _ = diverging_dot_matrix(
+        data, row_col="cell_type", col_col="tf", value_col="delta_activity", p_col="pvalue",
+        row_order=rows, col_order=cols, title="TF activity changes: Stimulated vs Control",
+        colorbar_title="Δ TF activity\n(Stim vs Ctrl)", vlim=0.65,
+        colorbar_ticks=[-0.6, -0.3, 0.0, 0.3, 0.6], row_colors=row_colors, divider_after=10,
+    )
+    out = GEN / "diverging_dot_matrix.png"
+    save_fig(fig, out, also=(".svg",))
+    plt.close(fig)
+    return out
+
+
 def generate_pie_enrichment_network() -> Path:
     """Synthetic, self-contained demo of the compact pie-node enrichment map."""
     rng = np.random.default_rng(20261224)
@@ -723,6 +762,95 @@ def generate_pie_enrichment_network() -> Path:
                                "card": {"genes": ["ANK2", "ANK3", "KCNB1", "RYR2", "ITPR2", "HCN1"], "xy": (1.605, -0.255), "facecolor": "#FBFEFD"}}
     fig, _info = pie_enrichment_network(panels, palette=palette, cell_type_order=cell_types)
     fig.savefig(out, dpi=220)
+    plt.close(fig)
+    return out
+
+
+def generate_embedding_regulatory_network() -> Path:
+    """Synthetic demo of the 2-row embedding + directed regulatory-network overlay.
+
+    All coordinates, cell labels and edge weights below are self-contained demo
+    values; the real retinal atlas application lives in the retina project and
+    supplies its own coords / landmark medians / inferred edge tables.
+    """
+    rng = np.random.default_rng(20261225)
+    out = GEN / "embedding_regulatory_network.png"
+    state_colors = {"Neuron": "#1E8DAB", "Glia": "#6BA843",
+                    "Vascular-stromal": "#D45A56", "Melanocyte": "#7B5AC8"}
+    node_colors = {
+        "Rod": "#0B6178", "Cone": "#127E9B", "ON BC": "#1E8DAB", "OFF BC": "#3FA9C4", "RGC": "#76C9DA",
+        "Müller glia": "#4B7F2F", "Astrocyte": "#5E9A3A", "P-glia": "#77B54E",
+        "Fib": "#A53545", "VSMC/Mural": "#C94D50", "EC": "#E07063",
+        "Mel": "#5E3D9F", "Mel/Pig": "#8A6AD6",
+    }
+    # (state, landmark, synthetic cluster centre, n cells, sd_along, sd_across, angle deg)
+    spec = [
+        ("Neuron", "Rod", (-10.56, -7.58), 1100, 1.55, 1.10, -12),
+        ("Neuron", "Cone", (-1.14, -4.72), 300, 0.85, 0.50, 12),
+        ("Neuron", "ON BC", (-0.57, 1.18), 360, 0.95, 0.52, -24),
+        ("Neuron", "OFF BC", (-6.55, 9.59), 300, 0.85, 0.52, 22),
+        ("Neuron", "RGC", (-8.86, 2.10), 300, 1.25, 0.42, -32),
+        ("Glia", "Müller glia", (6.71, 14.96), 560, 1.65, 0.78, -28),
+        ("Glia", "Astrocyte", (8.53, 2.34), 260, 0.62, 0.48, 10),
+        ("Glia", "P-glia", (12.46, -1.14), 220, 0.58, 0.42, 18),
+        ("Vascular-stromal", "Fib", (10.53, -6.42), 520, 1.45, 0.92, -8),
+        ("Vascular-stromal", "VSMC/Mural", (5.22, -14.06), 300, 1.15, 0.50, 16),
+        ("Vascular-stromal", "EC", (8.07, -0.06), 260, 0.68, 0.36, -22),
+        ("Melanocyte", "Mel", (12.44, 3.00), 280, 0.82, 0.50, 6),
+        ("Melanocyte", "Mel/Pig", (17.74, -0.80), 170, 0.72, 0.42, -8),
+    ]
+    states = ["Neuron", "Glia", "Vascular-stromal", "Melanocyte"]
+    coords_parts, label_parts, nodes = [], [], []
+    for state, name, (cx, cy), n, s_long, s_short, ang in spec:
+        theta = np.deg2rad(ang)
+        rot = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
+        # 8x synthetic cell count gives realistic atlas-like point density in the raster preview
+        pts = rng.normal(0, 1, size=(n * 8, 2)) * np.array([s_long, s_short]) @ rot.T + np.array([cx, cy])
+        coords_parts.append(pts)
+        label_parts.extend([state] * (n * 8))
+        mx, my = np.median(pts, axis=0)  # landmark positions are computed upstream of the template
+        nodes.append({"id": name, "label": name, "state": state,
+                      "x": float(mx), "y": float(my), "color": node_colors[name]})
+    coords = np.vstack(coords_parts)
+    labels = np.asarray(label_parts)
+    # Illustrative directed weights only (TAP-style arrows; TRS-style T-bars are cross-state).
+    activation = [
+        ("Rod", "ON BC", 0.82), ("Rod", "RGC", 0.66), ("Cone", "ON BC", 0.75),
+        ("ON BC", "OFF BC", 0.88), ("ON BC", "Astrocyte", 0.62), ("OFF BC", "Müller glia", 0.71),
+        ("RGC", "ON BC", 0.68),
+        ("Müller glia", "Rod", 0.77), ("Müller glia", "Cone", 0.69), ("Müller glia", "ON BC", 0.58),
+        ("Müller glia", "Fib", 0.64), ("Astrocyte", "ON BC", 0.83), ("Astrocyte", "EC", 0.61),
+        ("Astrocyte", "RGC", 0.54), ("P-glia", "Fib", 0.73), ("P-glia", "Mel", 0.59),
+        ("Fib", "EC", 0.86), ("Fib", "P-glia", 0.63), ("Fib", "Müller glia", 0.58),
+        ("VSMC/Mural", "Fib", 0.78), ("VSMC/Mural", "EC", 0.52),
+        ("EC", "Fib", 0.74), ("EC", "Astrocyte", 0.68), ("EC", "RGC", 0.60),
+        ("Mel", "Mel/Pig", 0.80), ("Mel", "Fib", 0.55), ("Mel/Pig", "Mel", 0.72), ("Mel/Pig", "EC", 0.57),
+    ]
+    repression = [
+        ("Rod", "Müller glia", 0.86), ("Rod", "Fib", 0.78), ("Rod", "Mel", 0.62),
+        ("Cone", "Astrocyte", 0.74), ("Cone", "EC", 0.58),
+        ("ON BC", "VSMC/Mural", 0.69), ("ON BC", "Müller glia", 0.80),
+        ("OFF BC", "P-glia", 0.75), ("OFF BC", "Fib", 0.63),
+        ("RGC", "Müller glia", 0.90), ("RGC", "Mel/Pig", 0.66),
+        ("Müller glia", "RGC", 0.82), ("Müller glia", "EC", 0.71), ("Müller glia", "Mel", 0.58),
+        ("Astrocyte", "RGC", 0.65), ("Astrocyte", "VSMC/Mural", 0.77),
+        ("P-glia", "ON BC", 0.60), ("P-glia", "Fib", 0.72),
+        ("Fib", "RGC", 0.76), ("Fib", "Mel", 0.63),
+        ("VSMC/Mural", "Müller glia", 0.57), ("VSMC/Mural", "Mel", 0.67),
+        ("EC", "Cone", 0.70), ("EC", "Mel", 0.61),
+        ("Mel", "Fib", 0.68), ("Mel", "ON BC", 0.56),
+        ("Mel/Pig", "Müller glia", 0.73), ("Mel/Pig", "EC", 0.64),
+    ]
+    act_edges = [{"source": a, "target": b, "weight": w} for a, b, w in activation]
+    rep_edges = [{"source": a, "target": b, "weight": w} for a, b, w in repression]
+    fig, _info = embedding_regulatory_network(
+        coords, labels, nodes=nodes,
+        activation_edges=act_edges, repression_edges=rep_edges,
+        state_order=states, state_colors=state_colors,
+        activation_title="TAP-style activation arrows  ·  illustrative weights",
+        repression_title="TRS-style repression T-bars  ·  cross-state only  ·  illustrative weights",
+    )
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -1020,6 +1148,148 @@ def generate_volcano_gene_rails() -> Path:
     return out
 
 
+def generate_volcano_tissues_shared_x() -> Path:
+    """Two-tissue stacked mini volcanos on one shared x-axis（合成数据，演示已批准模板）."""
+    from drawing_yh.volcano_plot import volcano_tissues_shared_x
+
+    def _toy_tissue(seed: int) -> pd.DataFrame:
+        rng = np.random.default_rng(seed)
+        n_up, n_down, n_bg = 110, 110, 1900
+        effect = np.concatenate([
+            rng.normal(0.0, 0.20, n_bg),
+            rng.normal(0.95, 0.38, n_up),
+            -rng.normal(0.88, 0.34, n_down),
+        ])
+        padj = np.clip(np.concatenate([
+            rng.uniform(0.055, 1.0, n_bg),
+            10 ** (-rng.uniform(1.4, 12.0, n_up)),
+            10 ** (-rng.uniform(1.4, 9.0, n_down)),
+        ]), 1e-20, 1.0)
+        names = [f"GENE{i:04d}" for i in range(len(effect))]
+        return pd.DataFrame({"gene": names, "log2FC": effect, "padj": padj})
+
+    panels = [
+        {"name": "Tissue A", "df": _toy_tissue(23), "x": "log2FC", "y": "padj", "label_col": "gene",
+         "up_color": "#B2182B", "down_color": "#1D4E9A"},
+        {"name": "Tissue B", "df": _toy_tissue(41), "x": "log2FC", "y": "padj", "label_col": "gene",
+         "up_color": "#D48800", "down_color": "#009E73"},
+    ]
+    fig, _axes, _plotted = volcano_tissues_shared_x(
+        panels,
+        xticks=(-6, -4, -2, 0, 2, 4, 6),
+        yticks=((0, 5, 10), (0, 4, 8)),
+    )
+    out = GEN / "volcano_tissues_shared_x.png"
+    save_fig(fig, out)
+    plt.close(fig)
+    return out
+
+
+def generate_gsea_running_es_gallery() -> Path:
+    """Direction-aware mini GSEA running-ES gallery (synthetic toy enrichment curves)."""
+    from drawing_yh.gsea import gsea_running_es_gallery
+
+    def _toy_curve(seed: int, sign: int, n: int = 1600, n_hits: int = 58):
+        rng = np.random.default_rng(seed)
+        pos = np.arange(n)
+        x = pos / (n - 1)
+        metric = 5.0 * (1.0 - 2.0 * x) + rng.normal(0.0, 0.18, n)
+        if sign > 0:
+            hits = np.unique(np.round(rng.beta(0.62, 1.95, n_hits) * (n - 1)).astype(int))
+        else:
+            hits = np.unique(np.round((1.0 - rng.beta(0.62, 1.95, n_hits)) * (n - 1)).astype(int))
+        w = np.abs(metric[hits])
+        inc = np.zeros(n)
+        inc[hits] = w / w.sum()
+        miss = 1.0 - np.isin(pos, hits).astype(float)
+        running = np.cumsum(inc - miss / miss.sum())
+        return running, hits, metric
+
+    def _panel(group, title, row, col, seed, sign, nes, q):
+        running, hits, metric = _toy_curve(seed, sign)
+        if sign > 0:
+            hi = max(0.55, np.ceil(running.max() * 6) / 6 + 0.08)
+            ylim = (-0.27, round(float(hi), 2))
+            yticks = np.round(np.arange(0, ylim[1] + 0.001, 0.2), 1).tolist()
+        else:
+            lo = round(float(min(-0.65, running.min() - 0.25)), 2)
+            ylim = (round(float(lo), 2), 0.12)
+            yticks = [t for t in np.round(np.arange(0, ylim[0] - 0.05, -0.2), 1).tolist() if t > lo + 0.05]
+        return {
+            "group": group, "title": title, "row": row, "col": col,
+            "running_es": running, "hits": hits, "rank_metric": metric,
+            "nes": nes, "fdr_q": q, "ylim": ylim, "yticks": yticks,
+        }
+
+    groups = [
+        {"name": "Tissue A", "up": "#B2182B", "down": "#1D4E9A"},
+        {"name": "Tissue B", "up": "#D48800", "down": "#009E73"},
+    ]
+    panels = [
+        _panel("Tissue A", "Up theme 1", 0, 0, 11, +1, +2.35, 0.0002),
+        _panel("Tissue A", "Up theme 2", 0, 1, 12, +1, +2.21, 0.0031),
+        _panel("Tissue A", "Down theme 1", 1, 0, 13, -1, -1.94, 0.0214),
+        _panel("Tissue A", "Down theme 2", 1, 1, 14, -1, -1.88, 0.0126),
+        _panel("Tissue B", "Up theme 3", 0, 0.5, 15, +1, +1.84, 0.0382),
+        _panel("Tissue B", "Down theme 3", 1, 0, 16, -1, -2.16, 0.0118),
+        _panel("Tissue B", "Down theme 4", 1, 1, 17, -1, -1.97, 0.0324),
+    ]
+    fig, _axes, _plotted = gsea_running_es_gallery(panels, groups)
+    out = GEN / "gsea_running_es_gallery.png"
+    save_fig(fig, out)
+    plt.close(fig)
+    return out
+
+
+def generate_venn_enrichment_panels() -> Path:
+    """Two-band vertical Venn + region-matched enrichment bars (original bulk-aging layout)."""
+    from drawing_yh.venn import venn_enrichment_panels
+
+    shared_down = ["FA2H", "MAL", "NAALAD2", "ENSMFAG00000012041"]
+    groups = [
+        {
+            "key": "old_up", "label": "Old-up",
+            "top": {"label": "Retina", "ids": [f"UP_RET_{i}" for i in range(118)], "display_count": 116},
+            "bottom": {"label": "RPE/Choroid", "ids": [f"UP_CHO_{i}" for i in range(84)]},
+            "colors": {"top": "#B2182B", "bottom": "#D48800"},
+            "blocks": [
+                {"scope": "top_only", "tag": "RU", "rows": [
+                    {"term": "Synapse Pruning (GO:0098883)", "genes": ["TREM2", "DKK1"], "neg_log10_p": 3.288925},
+                    {"term": "Regulation of Neuron Differentiation (GO:0045664)", "genes": ["TIAM1", "HEY1", "CALR", "DKK1"], "neg_log10_p": 3.386697},
+                    {"term": "Positive Regulation of Endocytosis (GO:0045807)", "genes": ["TF", "TREM2", "CALR", "DOCK2", "CLU"], "neg_log10_p": 4.293263},
+                    {"term": "NGF-stimulated Transcription R-HSA-9031628", "genes": ["LYL1", "TF", "ID1", "ID3"], "neg_log10_p": 4.381925},
+                    {"term": "Negative Regulation of Amyloid Fibril Formation (GO:1905907)", "genes": ["TREM2", "CLU", "CRYAB"], "neg_log10_p": 4.492456},
+                    {"term": "Regulation Of IGF Transport And Uptake By IGFBPs R-HSA-381426", "genes": ["TF", "SERPINA1", "CHRDL1", "CP", "PRSS23", "SCG2"], "neg_log10_p": 4.628434},
+                ]},
+                {"scope": "bottom_only", "tag": "CU", "opacity": 0.40, "rows": [
+                    {"term": "Organic Cation Transport (GO:0015695)", "genes": ["SLC44A5", "SLC22A3", "SLC7A6", "SLC43A1"], "neg_log10_p": 3.914195},
+                ]},
+            ],
+        },
+        {
+            "key": "old_down", "label": "Old-down",
+            "top": {"label": "Retina", "ids": shared_down + [f"DOWN_RET_{i}" for i in range(52)], "display_count": 52},
+            "bottom": {"label": "RPE/Choroid", "ids": shared_down + [f"DOWN_CHO_{i}" for i in range(205)] + ["UP_CHO_0", "UP_CHO_1"], "display_count": 205},
+            "colors": {"top": "#1D4E9A", "bottom": "#009E73", "shared": "#0E7686"},
+            "blocks": [
+                {"scope": "top_only", "tag": "RD", "rows": [
+                    {"term": "Regulation of Protein Localization to Early Endosome (GO:1902965)", "genes": ["ROCK2", "VEGFA"], "neg_log10_p": 3.566559},
+                ]},
+                {"scope": "shared", "genes": shared_down},
+                {"scope": "bottom_only", "tag": "CD", "rows": [
+                    {"term": "Cell adhesion molecules", "genes": ["SELP", "NLGN3", "MAG", "CADM3", "MPZ", "CLDN19", "ITGA6"], "neg_log10_p": 3.538048, "analysis_type": "KEGG"},
+                    {"term": "Extracellular Matrix Organization R-HSA-1474244", "genes": ["BMP4", "COL1A1", "SPARC", "CAPN6", "COL5A2", "DAG1", "SERPINH1", "ADAM10", "COL8A1", "ITGA6"], "neg_log10_p": 3.356518},
+                ]},
+            ],
+        },
+    ]
+    fig, _info = venn_enrichment_panels(groups)
+    out = GEN / "venn_enrichment_panels.png"
+    save_fig(fig, out)
+    plt.close(fig)
+    return out
+
+
 def generate_enrichment_updown() -> Path:
     """Up/down enrichment bars — 代谢物通路富集（随龄升高 / 降低两栏）。"""
     from drawing_yh.bar import enrich_up_down
@@ -1301,6 +1571,9 @@ def generate_all() -> dict[str, Path]:
     GEN.mkdir(parents=True, exist_ok=True)
     _raw = {
         "volcano_gene_rails": _safe_generate("volcano_gene_rails", generate_volcano_gene_rails),
+        "volcano_tissues_shared_x": _safe_generate("volcano_tissues_shared_x", generate_volcano_tissues_shared_x),
+        "gsea_running_es_gallery": _safe_generate("gsea_running_es_gallery", generate_gsea_running_es_gallery),
+        "venn_enrichment_panels": _safe_generate("venn_enrichment_panels", generate_venn_enrichment_panels),
         "box_plot": _safe_generate("box_plot", generate_box_plot),
         "scatter_linear_fit": _safe_generate("scatter_linear_fit", generate_scatter_linear_fit),
         "bubble_plot": _safe_generate("bubble_plot", generate_bubble_plot),
@@ -1318,6 +1591,7 @@ def generate_all() -> dict[str, Path]:
         "bubble_colorbar": _safe_generate("bubble_colorbar", generate_bubble_colorbar),
         "threshold_scatter": _safe_generate("threshold_scatter", generate_threshold_scatter),
         "marker_dotplot": _safe_generate("marker_dotplot", generate_marker_dotplot),
+        "diverging_dot_matrix": _safe_generate("diverging_dot_matrix", generate_diverging_dot_matrix),
         "feature_plot": _safe_generate("feature_plot", generate_feature_plot),
         "compartment_umap": _safe_generate("compartment_umap", generate_compartment_umap),
         "dpmp_pathway_link": _safe_generate("dpmp_pathway_link", generate_dpmp_pathway_link),
@@ -1338,6 +1612,7 @@ def generate_all() -> dict[str, Path]:
         "lr_chord_panel": _safe_generate("lr_chord_panel", generate_lr_chord_panel),
         "hub_spoke": _safe_generate("hub_spoke", generate_hub_spoke),
         "pie_enrichment_network": _safe_generate("pie_enrichment_network", generate_pie_enrichment_network),
+        "embedding_regulatory_network": _safe_generate("embedding_regulatory_network", generate_embedding_regulatory_network),
     }
     return {k: v for k, v in _raw.items() if v is not None}
 
@@ -1362,6 +1637,7 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("rank-plot", "Quantitative", "Scatter", "Rank plot", generated.get("rank_plot"), OUT / "build_gallery.py", "候选基因、通路、feature 的排序。", "适合强调 top candidates。", ("rank", "candidate")),
         Example("dot-chart", "Quantitative", "Summary dot", "Dot chart", p / "scatter/dot_chart/output/protein_dotplot/TNF_p0.png", p / "scatter/dot_chart/dot_chart.py", "蛋白/代谢物跨组织或分组点图。", "可用颜色、位置、显著性共同编码。", ("dot", "summary")),
         Example("marker-dotplot", "Single-cell", "Marker expression", "Marker dot plot", generated.get("marker_dotplot"), p / "dotplot.py", "单细胞 marker 表达矩阵。", "颜色=gene-scaled mean(grey-red，默认 scseq 配色)，大小=pct expressed，左侧彩点=cell-type 颜色。", ("single-cell", "marker", "dotplot")),
+        Example("diverging-dot-matrix", "Single-cell", "TF activity", "Annotated diverging dot matrix", generated.get("diverging_dot_matrix"), p / "diverging_dot_matrix.py", "年轻/年老、刺激/对照或干预前后的有符号 TF/基因活性差（行×列矩阵）。", "颜色=有符号效应（零中心红高蓝低），点面积=−log10(名义p)（可关），行首色点=独立分类注释；右侧上块是色标、下块是共线点大小键，均用水平左对齐标题；纯合成示例数据。", ("single-cell", "tf", "activity", "dotplot", "matrix", "diverging", "pvalue")),
         Example("feature-plot", "Single-cell", "Embedding", "Embedding feature plot", generated.get("feature_plot"), p / "embedding.py", "基因表达投影到 UMAP/tSNE 的多基因网格。", "共享 grey-red colorbar + 角落 UMAP 箭头轴，按非零百分位裁剪。", ("single-cell", "umap", "feature")),
         Example("compartment-umap", "Single-cell", "Embedding", "Compartment UMAP", generated.get("compartment_umap"), p / "compartment_umap.py", "按 compartment / lineage 分组的 UMAP，每群一个虚线 gap-filled 域轮廓。", "域轮廓按密度膨胀填充、域内标群名（自动防重叠），右侧编号图例带细胞数，图例用 fig.legend 放在坐标区外。", ("single-cell", "umap", "compartment", "domain")),
         Example("dpmp-pathway-link", "Omics", "Enrichment", "Three-stage pathway link", generated.get("dpmp_pathway_link"), p / "hybrid_chart/dpmp_pathway_link/main.py", "把「全量分子按相关系数排序」与「富集通路」连起来：中间色带是枢纽，左侧放大显著项 top-N，右侧是通路富集棒棒糖。", "渐变漏斗用 imshow + clip_path 画四边形，保证收聚方向稳定；label_mode='overlay' 通路名居行中心用白描边压线（原味），'above' 移到行上方完全不压线。", ("hybrid", "pathway", "enrichment", "funnel", "band")),
@@ -1377,6 +1653,9 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("dumbbell", "Quantitative", "Comparison", "Dumbbell chart", generated.get("dumbbell"), p / "dumbbell.py", "Young vs Old 或处理前后均值比较。", "箭头方向编码升降，适合通讯强度或 pathway score。", ("dumbbell", "comparison")),
         Example("volcano", "Omics", "Differential", "Volcano plot", p / "volcano_plot/Volcano_plot.png", p / "volcano_plot/volcano.py", "差异分析结果，logFC × p-value。", "适合快速筛选显著上/下调。", ("volcano", "DEG")),
         Example("volcano-gene-rails", "Omics", "Differential", "Volcano + gene rails", generated.get("volcano_gene_rails"), p / "volcano_plot/volcano_rails.py", "需要同时展示显著基因名单的差异分析结果。", "两侧按 |effect| 列出 top-N 基因：正方色块颜色编码 |effect|，等长短横线接斜线引线指向数据点；阈值线置顶，列表整体位于阈值线之上。", ("volcano", "DEG", "label")),
+        Example("volcano-tissues-shared-x", "Omics", "Differential", "Stacked tissue volcanos · shared x-axis", generated.get("volcano_tissues_shared_x"), p / "volcano_plot/volcano_shared_x.py", "两组织或两队列的差异表达并排比较：上下两排紧凑火山图，共用一条横轴。", "`volcano_tissues_shared_x(panels)` 两排共用同一效应量范围，仅底排画刻度；每排两侧基因名按 |effect|×−log10(FDR) 排布，方块同色虚线引线。默认 3.60×2.40 in、8 pt、无纵轴刻度网格；可调 `label_gap_frac` 让基因名离开方块、`rail_bottom_pad_frac` 让最底行离开 FDR 虚线。", ("volcano", "DEG", "label", "shared-axis", "tissue")),
+        Example("gsea-running-es-gallery", "Omics", "Enrichment", "GSEA mini running-ES theme gallery", generated.get("gsea_running_es_gallery"), p / "gsea/running_es_gallery.py", "把多库 GSEA 按非冗余生物学主题归并后，展示少量代表性 running-enrichment 曲线；适合两组织并排、每组织上下调分排的紧凑 manuscript panel。", "`gsea_running_es_gallery(panels, groups)`：输入已算好的 running ES、命中位置、排序统计量、原生 NES 与 FDR q；每个主题一条代表曲线，标题只留主题名。组内方向色（上=暖、下=冷）统一用于曲线、标题带和底部排序色带；两组之间自动在可见留白中央加中性虚线；迷你面板 1.95×1.05 in、全字 8 pt 纯黑常规。可选 `gene_labels=[{'symbol': 'ID3', 'hit_index': 1}, ...]` 将代表基因以细同色引线标到真实命中条码下方并自动预留标注带。代表性词条与去重归并须在分析层先完成并记录，不把数据库做成列。", ("GSEA", "enrichment", "running-score", "pathway", "deduplicated", "compact", "tissue", "up-down", "gene-label", "leading-edge")),
+        Example("venn-enrichment-panels", "Omics", "Enrichment", "Bidirectional Venn + enrichment bars", generated.get("venn_enrichment_panels"), p / "venn/venn_enrichment_panels.py", "上下调分带的垂直比例 Venn + 区域连接的富集条：上暖下冷，每侧共用一条 -Log10(nominal P) 轴，适合组织特异/共享基因及代表通路联合展示。", "`venn_enrichment_panels(groups)`：集合 ids 决定真实比例圆面积与交集，display_count 可只改圆内计数；blocks 按 top_only/bottom_only/shared 对应上圆、下圆或交集透镜，p 行由既有 `_single_enrich` 模板绘条（括号内斜体基因、名义 P 着色深浅），无多基因 term 的 shared 可只列基因一行；圆、三角引线与条同色，8 pt 全黑常规。", ("venn", "enrichment", "ORA", "pathway", "shared", "tissue", "up-down", "compact")),
         Example("pca", "QC", "Dimension reduction", "PCA score plot", generated.get("pca_score"), p / "pca/__init__.py", "样本整体结构、批次、分组分离。", "pca_score_plot：散点 + 组内 95% 置信椭圆（卡方分位数，非固定 1.96 SD）；用于 QC 和组间结构展示。", ("PCA", "QC")),
         Example("pca-centroid-guides", "QC", "Dimension reduction", "PCA centroid guides", generated.get("pca_centroid_guides"), p / "pca/__init__.py", "PCA 散点中过各组质心画平行参考线。", "参考线垂直于组质心最大分离轴，用于强调组间沿主分离方向的错位。", ("PCA", "QC", "centroid")),
         Example("pca-iqr-outlier-screen", "QC", "Dimension reduction", "PCA 2xIQR outlier screen", generated.get("pca_iqr_outlier_screen"), p / "pca/__init__.py", "PCA 散点 + 每组 Q1-k*IQR 到 Q3+k*IQR 虚线框；被标记样本画黑叉并就近标注。", "用于 QC 离群筛查（如蛋白质组/代谢组 PCA 2xIQR screen）：框表示组内可接受范围，叉为判为离群的样本。", ("PCA", "QC", "outlier", "IQR")),
@@ -1399,6 +1678,7 @@ def build_examples(generated: dict[str, Path]) -> list[Example]:
         Example("rim-annotated-directional-chord", "Network", "Flow / relation", "Rim-annotated directional chord", OUT / "generated" / "rim_annotated_directional_chord.png", p / "chord/rim_annotated.py", "固定 7 pt 标签的极紧凑单向通讯面板：仅画入选事件，ribbon 颜色区分上调／下调方向，配体／受体写在对应细胞类型弧外。", "`rim_annotated_directional_chord(matrix, names, colors, edge_direction_colors=..., rim_labels=...)`：每事件独立权重与方向色；外环每细胞类型一段实线弧，起止角度与 RGB 精确继承内环；内置交错文字框审计、外环颜色/角度校验和文字净距。图为视网膜–脉络膜 CellChat 项目的批准版式示例。", ("network", "chord", "ligand-receptor", "directional", "segmented-ring", "radial-labels", "compact")),
         Example("hub-spoke", "Network", "Flow / relation", "Hub-spoke network", generated.get("hub_spoke"), p / "network/hub_spoke.py", "中心 TF / ligand 与 target/cell type 的辐射网络。", "适合展示一个核心节点的调控范围。", ("network", "TF")),
         Example("pie-enrichment-network", "Omics", "Enrichment network", "Pie-node enrichment network", generated.get("pie_enrichment_network"), p / "network/pie_enrichment_network.py", "方向成对的功能富集图谱：节点为统一功能概念，饼=细胞类型贡献，大小=唯一基因数，边=共享基因。", "`pie_enrichment_network(panels, palette=..., cell_type_order=...)`：紧凑双面板、功能叶高亮与斜体基因卡；节点用面积编码基因数，右侧为外置细胞类型与真实尺度圆圈图例。", ("network", "enrichment", "pathway", "pie", "single-cell", "cell-type", "compact")),
+        Example("embedding-regulatory-network", "Single-cell", "Embedding network", "Embedding + directed regulatory network overlay", generated.get("embedding_regulatory_network"), p / "network/embedding_regulatory_network.py", "单细胞 UMAP/嵌入图上叠加两组有向关系：上排激活箭头（TAP 式），下排抑制平头线（TRS 式，仅跨状态）；每列一个源状态、固定编号节点、底部编号键。", "`embedding_regulatory_network(coords, labels, nodes=..., activation_edges=..., repression_edges=...)`：淡灰全细胞底图 + 源状态色云；箭头/平头线颜色随源节点，线宽与箭头随权重；2×4 宽版 8 pt、全部文字纯黑常规（节点内白色编号除外）。示例为自包含合成坐标与演示边权，仅供版式预览；真实图由上游传入推断好的边表与节点坐标。", ("single-cell", "umap", "embedding", "network", "regulatory", "tap", "trs", "directed", "activation", "repression", "facet")),
         Example("tissue-icons", "Utility", "Assets", "Tissue / species icons", p / "icon/lib/brain.png", p / "icon/generate_missing_icons.py", "报告和组合图里的组织/物种图标。", "用于 legend、schematic 或 atlas overview。", ("icon", "utility")),
         Example("flat-cell-schematic", "Utility", "Assets", "Flat cell schematic", p / "cell_schematic/templates/flat_eukaryotic_cell_preview.png", p / "cell_schematic/__init__.py", "亚细胞定位、细胞器分布和蛋白定位总览。", "可编辑 SVG + placement 列表；可控制细胞器数量、位置、大小和旋转，并附锚点与素材许可。", ("cell", "organelle", "localization", "schematic")),
     ]
@@ -2063,4 +2343,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

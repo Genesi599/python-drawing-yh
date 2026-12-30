@@ -375,4 +375,8 @@ def enrich_up_down(*args, **kwargs):
     return _impl(*args, **kwargs)
 
 
-__all__ = ["grouped_stack_bar", "grouped_hbar", "enrich_up_down"]
+# Restored 2026-12-11 template: opaque stacked bars joined by translucent ribbons.
+from .stacked_step_panel import stacked_step_panel, draw_step_stack  # noqa: E402
+
+__all__ = ["grouped_stack_bar", "grouped_hbar", "enrich_up_down",
+           "stacked_step_panel", "draw_step_stack"]

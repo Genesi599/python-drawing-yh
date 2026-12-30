@@ -94,13 +94,14 @@ from .layout import (                                   # noqa: E402
     TextBBox,
 )
 from .dumbbell import render_mean_dumbbell              # noqa: E402
-from .venn import venn_diagram                          # noqa: E402
+from .venn import venn_diagram, venn_enrichment_panels   # noqa: E402
 from .dotplot import (                                  # noqa: E402
     marker_dotplot,
     dot_sizes, pad_axes, style_colorbar,
     add_size_legend, add_block_separators, add_row_color_dots,
 )
 from . import dotplot                                   # noqa: E402,F401
+from .diverging_dot_matrix import diverging_dot_matrix   # noqa: E402,F401
 from .embedding import (                                # noqa: E402
     feature_plot,
     resolve_vlim, scatter_embedding, add_embedding_axes, auto_ncols,
@@ -130,7 +131,10 @@ from .heatmap import (heatmap_with_row_bars, clustermap_annot,  # noqa: E402
 from . import report                                    # noqa: E402,F401
 from .network import hub_spoke                          # noqa: E402
 from .network import pie_enrichment_network              # noqa: E402
+from .network import embedding_regulatory_network        # noqa: E402
 from .volcano_plot import volcano, volcano_with_gene_rails   # noqa: E402
+from .gsea import gsea_running_es_gallery                  # noqa: E402,F401
+from . import gsea                                          # noqa: E402,F401
 from .umap_overlay import (                             # noqa: E402
     DA_CMAP, GRAY_NA,
     draw_da_umap_panel, build_key_lines, umap_value_panels,
@@ -140,7 +144,8 @@ from .bubble import bubble_plot, two_tone_ticklabels    # noqa: E402
 from . import bubble                                    # noqa: E402,F401
 from .box_plot import box_strip, box_stats              # noqa: E402
 from . import box_plot                                  # noqa: E402,F401
-from .bar import grouped_stack_bar, grouped_hbar, enrich_up_down        # noqa: E402
+from .bar import (grouped_stack_bar, grouped_hbar, enrich_up_down,  # noqa: E402
+                  stacked_step_panel, draw_step_stack)
 from . import bar                                       # noqa: E402,F401
 from .histogram import hist_panel, hist_grid            # noqa: E402
 from . import histogram                                 # noqa: E402,F401
@@ -187,7 +192,9 @@ __all__ = [
     # charts
     "render_mean_dumbbell",
     "venn_diagram",
+    "venn_enrichment_panels",
     "marker_dotplot",
+    "diverging_dot_matrix",
     "feature_plot",
     "pca_score_plot",
     "heatmap_with_row_bars",
@@ -196,6 +203,7 @@ __all__ = [
     "plot_staircase_rescue_heatmap",
     "plot_enrichment_dotplot",
     "pick_enrich_terms",
+    "gsea_running_es_gallery",
     "clustermap_annot",
     # dot-plot style primitives (re-exported from drawing_yh.dotplot)
     "dot_sizes", "pad_axes", "style_colorbar",
@@ -216,6 +224,7 @@ __all__ = [
     # network
     "hub_spoke",
     "pie_enrichment_network",
+    "embedding_regulatory_network",
     # umap value-overlay
     "DA_CMAP", "GRAY_NA",
     "draw_da_umap_panel", "build_key_lines", "umap_value_panels",
@@ -227,6 +236,7 @@ __all__ = [
     "box_strip", "box_stats", "box_plot",
     # bar (grouped / stacked / grouped-horizontal)
     "grouped_stack_bar", "grouped_hbar", "enrich_up_down", "bar",
+    "stacked_step_panel", "draw_step_stack",
     # histogram (distribution of a numeric vector)
     "hist_panel", "hist_grid", "histogram",
     # threshold scatter (continuous x/y + highlight mask)

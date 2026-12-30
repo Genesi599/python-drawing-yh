@@ -44,7 +44,9 @@ def _dims(n_rows, row_h_in=None, pad_in=None):
 
 
 def _single_enrich(analysis_type, gene_fontcolor, bar_color,
-                   df=None, file=None, n_term=8, alpha=0.75):
+                   df=None, file=None, n_term=8, alpha=0.75, *,
+                   ax=None, show_xaxis=True, xlim=None,
+                   bar_hatch=None, bar_edgecolor=None, bar_linewidth=None):
     if file is not None:
         df = pd.read_csv(file, sep='\t') if str(file).endswith('.txt') else pd.read_csv(file)
     if df is None:
@@ -56,15 +58,52 @@ def _single_enrich(analysis_type, gene_fontcolor, bar_color,
     df['neg_log10_p'] = -np.log10(df['P-value'])
     df = df.sort_values('neg_log10_p').tail(n_term)
 
-    fig, ax = plt.subplots(figsize=(FIG_WIDTH_IN, len(df) * ROW_HEIGHT_IN + 0.6))
-    ax.barh(np.arange(len(df)), df['neg_log10_p'], color=bar_color, height=BAR_HEIGHT, alpha=alpha)
+    standalone = ax is None
+    if standalone:
+        fig, ax = plt.subplots(figsize=(FIG_WIDTH_IN, len(df) * ROW_HEIGHT_IN + 0.6))
+    else:
+        fig = ax.figure
+        # Host axes are laid out tightly against their neighbours. Keep the
+        # white figure background showing through the axes rectangle so a
+        # later panel's transparent padding cannot paint over annotation ink
+        # that belongs to the preceding panel.
+        ax.patch.set_visible(False)
+    bar_kwargs = dict(color=bar_color, height=BAR_HEIGHT, alpha=alpha)
+    if bar_hatch:
+        bar_kwargs['hatch'] = bar_hatch
+    if bar_edgecolor:
+        bar_kwargs['edgecolor'] = bar_edgecolor
+    if bar_linewidth is not None:
+        bar_kwargs['linewidth'] = bar_linewidth
+    ax.barh(np.arange(len(df)), df['neg_log10_p'], **bar_kwargs)
 
     for idx, (term, genes) in enumerate(zip(df['Term'], df['Genes'])):
-        ax.text(0.1, idx, re.sub(r'\s*\(GO:\d+\)', '', term),
+        display_term = re.sub(r'\s*\(GO:\d+\)', '', term)
+        display_term = re.sub(r'\s+R-HSA-\d+$', '', display_term)
+        ax.text(0.1, idx, display_term,
                 va='center', ha='left', color='black', fontsize=FONT_SIZE, zorder=5)
         ax.text(0.1, idx - 0.28, f'({", ".join(genes.split(";")[:6])})',
                 va='top', ha='left', fontsize=FONT_SIZE, color=gene_fontcolor, fontstyle='italic', zorder=5)
 
+    if not standalone:
+        if xlim is not None:
+            ax.set_xlim(*xlim)
+        ax.spines[['top', 'right']].set_visible(False)
+        ax.set_yticks([])
+        if show_xaxis:
+            ax.set_xlabel('-Log10(p-value)', fontsize=FONT_SIZE)
+            ax.tick_params(axis='x', labelsize=FONT_SIZE, pad=8)
+            ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(integer=True))
+            ax.spines['bottom'].set_position(('outward', 8))
+        else:
+            ax.spines['bottom'].set_visible(False)
+            ax.xaxis.set_visible(False)
+            ax.set_xticks([])
+            ax.set_xlabel('')
+        return fig, ax, df
+
+    if xlim is not None:
+        ax.set_xlim(*xlim)
     ax.set_xlabel('-Log10(p-value)', fontsize=FONT_SIZE)
     ax.tick_params(axis='x', labelsize=FONT_SIZE, pad=8)
     ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(integer=True))

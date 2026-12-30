@@ -35,7 +35,8 @@ import math
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch
+from matplotlib.patches import Circle, FancyArrowPatch
+from matplotlib.transforms import Affine2D
 
 from ..layout import ONE_HALF_COL_IN, autoshrink_figsize
 from ..palettes import OKABE_ITO
@@ -79,7 +80,9 @@ def venn_diagram(sets, labels, *, colors=None, mode='proportional', alpha=0.5,
                  members_per_line=3, max_members=None, member_order=None, title=None,
                  ax=None, figsize=None, autoshrink=True,
                  set_label_size=None, subset_label_size=None,
-                 edgecolor='white', linewidth=0.6):
+                 edgecolor='white', linewidth=0.6,
+                 orientation='horizontal', region_notes=None,
+                 compact_disjoint=False):
     """画一张 2 或 3 集合 Venn 图,返回 ``(fig, ax)``。
 
     参数
@@ -100,6 +103,10 @@ def venn_diagram(sets, labels, *, colors=None, mode='proportional', alpha=0.5,
         raise ValueError(f"venn_diagram 只支持 2 或 3 个集合,收到 {n}")
     if len(labels) != n:
         raise ValueError("labels 长度必须与 sets 一致")
+    if orientation not in ('horizontal', 'vertical'):
+        raise ValueError("orientation must be 'horizontal' or 'vertical'")
+    if orientation == 'vertical' and n != 2:
+        raise ValueError("vertical orientation currently supports exactly two sets")
 
     from matplotlib_venn import venn2, venn3   # 延迟导入(可选依赖,缺了不影响 import drawing_yh)
 
@@ -175,9 +182,94 @@ def venn_diagram(sets, labels, *, colors=None, mode='proportional', alpha=0.5,
                  color='#1A5490', fontsize=fs_sub)
         fig.text(0.5, 0.075, body, ha='center', va='top', fontsize=fs_sub)
 
+    def _finish_vertical(axv, v):
+        """Rotate native matplotlib-venn patches into a vertical two-set view.
+
+        The second set is placed below the first.  Empty intersections remain
+        two genuine disjoint circles; ``compact_disjoint`` only translates
+        those circles, preserving their radii and areas.  With empty external
+        captions the axes frame the circles tightly instead of reserving an
+        invisible caption band.
+        """
+        rot = Affine2D().rotate_deg(-90)
+        for patch in v.patches:
+            if patch is not None:
+                if isinstance(patch, Circle):
+                    cx, cy = patch.center
+                    patch.center = (cy, -cx)
+                else:
+                    patch.set_transform(rot + patch.get_transform())
+        for label in v.subset_labels:
+            if label is not None:
+                x, y = label.get_position()
+                label.set_position((y, -x))
+                label.set_fontweight('normal')
+                label.set_color('#000000')
+        notes = region_notes or {}
+        for rid, label in zip(_VENN2_IDS, v.subset_labels):
+            if label is not None and rid in notes:
+                label.set_text(notes[rid])
+        r_top, r_bot = float(v.radii[0]), float(v.radii[1])
+        rot_centres = [rot.transform((float(c.x), float(c.y))) for c in v.centers]
+        if compact_disjoint and n == 2 and counts['11'] == 0:
+            circles = [p for p in v.patches if isinstance(p, Circle)]
+            if len(circles) != 2:
+                raise ValueError('compact_disjoint expects two native disjoint Venn circles')
+            circles = sorted(circles, key=lambda p: float(p.center[1]), reverse=True)
+            gap = max(r_top, r_bot) * 0.12
+            targets = (gap / 2 + r_top, -gap / 2 - r_bot)
+            moves = []
+            compact_centres = []
+            for patch, old_center, new_y in zip(circles, rot_centres, targets):
+                moves.append(new_y - float(old_center[1]))
+                patch.center = (float(patch.center[0]), float(new_y))
+                compact_centres.append((float(patch.center[0]), float(new_y)))
+            for rid, label in zip(_VENN2_IDS, v.subset_labels):
+                if label is not None and rid in ('10', '01'):
+                    px, py = label.get_position()
+                    label.set_position((float(px), float(py) + moves[0 if rid == '10' else 1]))
+            rot_centres = compact_centres
+        outer_top = max(float(y) + float(r) for (_, y), r in zip(rot_centres, v.radii))
+        outer_bot = min(float(y) - float(r) for (_, y), r in zip(rot_centres, v.radii))
+        gap = max(r_top, r_bot) * 0.16
+        has_external_captions = any(
+            label is not None and label.get_text().strip()
+            for label in v.set_labels
+        )
+        for label, y in ((v.set_labels[0], outer_top + gap), (v.set_labels[1], outer_bot - gap)):
+            if label is not None:
+                label.set_position((0.0, y))
+                label.set_horizontalalignment('center')
+                label.set_verticalalignment('center')
+                label.set_fontweight('normal')
+                label.set_color('#000000')
+        circle_half_w = max(abs(float(x)) + float(r) for (x, _), r in zip(rot_centres, v.radii))
+        if has_external_captions:
+            half_w = circle_half_w * 1.42
+            half_h = max(abs(outer_top), abs(outer_bot)) + gap * 1.62
+            axv.set_xlim(-half_w, half_w)
+            axv.set_ylim(-half_h, half_h)
+        else:
+            axv.set_xlim(-circle_half_w, circle_half_w)
+            axv.set_ylim(outer_bot, outer_top)
+        axv.set_aspect('equal', adjustable='box')
+        axv.set_xticks([])
+        axv.set_yticks([])
+        axv.set_axis_off()
+        axv.venn_geometry = {
+            'orientation': 'vertical',
+            'mode': mode,
+            'centers': [(float(x), float(y)) for x, y in rot_centres],
+            'radii': [float(r_top), float(r_bot)],
+            'counts': dict(counts),
+        }
+        return axv
+
     # 调用方给了 ax:直接画进去(成员列表需自建图,这里跳过)
     if ax is not None:
-        _draw(ax)
+        v = _draw(ax)
+        if orientation == 'vertical':
+            _finish_vertical(ax, v)
         return ax.figure, ax
 
     def _build(w, h):

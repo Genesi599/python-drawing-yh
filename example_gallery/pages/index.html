@@ -184,28 +184,46 @@
 <h1 id="drawing-yh-图型示例库">drawing-yh 图型示例库</h1>
 <p>点标签筛选（多选为交集），或搜索标题 / 标签 /
 正文；点图看原图，点源码路径看示例代码。</p>
-<p>35 个示例图型，71 个标签。</p>
+<p>44 个示例图型，99 个标签。</p>
 <div class="gallery-search" role="search" data-gallery-search="">
 <label>Search</label>
 <input type="search" placeholder="Title, tag, text" autocomplete="off" aria-label="Search examples">
 <div class="gallery-search-count" data-gallery-count="">
-35 examples
+44 examples
 </div>
 <div class="tag-filter" role="group" aria-label="Filter by tag">
 <button type="button" class="tag-chip tag-clear" data-tag-clear>
 All
 </button>
 <button type="button" class="tag-chip" data-tag="enrichment" aria-pressed="false">
-enrichment<span class="tag-n">6</span>
+enrichment<span class="tag-n">9</span>
+</button>
+<button type="button" class="tag-chip" data-tag="single-cell" aria-pressed="false">
+single-cell<span class="tag-n">9</span>
 </button>
 <button type="button" class="tag-chip" data-tag="heatmap" aria-pressed="false">
 heatmap<span class="tag-n">6</span>
 </button>
-<button type="button" class="tag-chip" data-tag="single-cell" aria-pressed="false">
-single-cell<span class="tag-n">6</span>
+<button type="button" class="tag-chip" data-tag="network" aria-pressed="false">
+network<span class="tag-n">6</span>
+</button>
+<button type="button" class="tag-chip" data-tag="pathway" aria-pressed="false">
+pathway<span class="tag-n">6</span>
 </button>
 <button type="button" class="tag-chip" data-tag="QC" aria-pressed="false">
 QC<span class="tag-n">4</span>
+</button>
+<button type="button" class="tag-chip" data-tag="compact" aria-pressed="false">
+compact<span class="tag-n">4</span>
+</button>
+<button type="button" class="tag-chip" data-tag="tissue" aria-pressed="false">
+tissue<span class="tag-n">4</span>
+</button>
+<button type="button" class="tag-chip" data-tag="umap" aria-pressed="false">
+umap<span class="tag-n">4</span>
+</button>
+<button type="button" class="tag-chip" data-tag="DEG" aria-pressed="false">
+DEG<span class="tag-n">3</span>
 </button>
 <button type="button" class="tag-chip" data-tag="PCA" aria-pressed="false">
 PCA<span class="tag-n">3</span>
@@ -213,17 +231,17 @@ PCA<span class="tag-n">3</span>
 <button type="button" class="tag-chip" data-tag="bubble" aria-pressed="false">
 bubble<span class="tag-n">3</span>
 </button>
-<button type="button" class="tag-chip" data-tag="pathway" aria-pressed="false">
-pathway<span class="tag-n">3</span>
+<button type="button" class="tag-chip" data-tag="chord" aria-pressed="false">
+chord<span class="tag-n">3</span>
+</button>
+<button type="button" class="tag-chip" data-tag="dotplot" aria-pressed="false">
+dotplot<span class="tag-n">3</span>
+</button>
+<button type="button" class="tag-chip" data-tag="matrix" aria-pressed="false">
+matrix<span class="tag-n">3</span>
 </button>
 <button type="button" class="tag-chip" data-tag="rescue" aria-pressed="false">
 rescue<span class="tag-n">3</span>
-</button>
-<button type="button" class="tag-chip" data-tag="umap" aria-pressed="false">
-umap<span class="tag-n">3</span>
-</button>
-<button type="button" class="tag-chip" data-tag="DEG" aria-pressed="false">
-DEG<span class="tag-n">2</span>
 </button>
 <button type="button" class="tag-chip" data-tag="arrow" aria-pressed="false">
 arrow<span class="tag-n">2</span>
@@ -234,34 +252,61 @@ bar<span class="tag-n">2</span>
 <button type="button" class="tag-chip" data-tag="distribution" aria-pressed="false">
 distribution<span class="tag-n">2</span>
 </button>
-<button type="button" class="tag-chip" data-tag="dotplot" aria-pressed="false">
-dotplot<span class="tag-n">2</span>
-</button>
 <button type="button" class="tag-chip" data-tag="effect" aria-pressed="false">
 effect<span class="tag-n">2</span>
 </button>
-<button type="button" class="tag-chip" data-tag="matrix" aria-pressed="false">
-matrix<span class="tag-n">2</span>
+<button type="button" class="tag-chip" data-tag="label" aria-pressed="false">
+label<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="ligand-receptor" aria-pressed="false">
+ligand-receptor<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="panel" aria-pressed="false">
+panel<span class="tag-n">2</span>
 </button>
 <button type="button" class="tag-chip" data-tag="scatter" aria-pressed="false">
 scatter<span class="tag-n">2</span>
 </button>
+<button type="button" class="tag-chip" data-tag="tf" aria-pressed="false">
+tf<span class="tag-n">2</span>
+</button>
 <button type="button" class="tag-chip" data-tag="tile" aria-pressed="false">
 tile<span class="tag-n">2</span>
 </button>
+<button type="button" class="tag-chip" data-tag="up-down" aria-pressed="false">
+up-down<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="venn" aria-pressed="false">
+venn<span class="tag-n">2</span>
+</button>
+<button type="button" class="tag-chip" data-tag="volcano" aria-pressed="false">
+volcano<span class="tag-n">2</span>
+</button>
 <details class="tag-more">
 <summary>
-More tags (53)
+More tags (70)
 </summary>
 <div class="tag-filter-inner">
 <button type="button" class="tag-chip" data-tag="DA" aria-pressed="false">
 DA<span class="tag-n">1</span>
 </button>
+<button type="button" class="tag-chip" data-tag="GSEA" aria-pressed="false">
+GSEA<span class="tag-n">1</span>
+</button>
 <button type="button" class="tag-chip" data-tag="IQR" aria-pressed="false">
 IQR<span class="tag-n">1</span>
 </button>
+<button type="button" class="tag-chip" data-tag="ORA" aria-pressed="false">
+ORA<span class="tag-n">1</span>
+</button>
 <button type="button" class="tag-chip" data-tag="TF" aria-pressed="false">
 TF<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="activation" aria-pressed="false">
+activation<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="activity" aria-pressed="false">
+activity<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="aging" aria-pressed="false">
 aging<span class="tag-n">1</span>
@@ -280,6 +325,9 @@ boxplot<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="candidate" aria-pressed="false">
 candidate<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="cell-type" aria-pressed="false">
+cell-type<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="centroid" aria-pressed="false">
 centroid<span class="tag-n">1</span>
@@ -305,8 +353,20 @@ correlation<span class="tag-n">1</span>
 <button type="button" class="tag-chip" data-tag="count" aria-pressed="false">
 count<span class="tag-n">1</span>
 </button>
+<button type="button" class="tag-chip" data-tag="deduplicated" aria-pressed="false">
+deduplicated<span class="tag-n">1</span>
+</button>
 <button type="button" class="tag-chip" data-tag="dendrogram" aria-pressed="false">
 dendrogram<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="directed" aria-pressed="false">
+directed<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="directional" aria-pressed="false">
+directional<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="diverging" aria-pressed="false">
+diverging<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="domain" aria-pressed="false">
 domain<span class="tag-n">1</span>
@@ -317,11 +377,20 @@ dot<span class="tag-n">1</span>
 <button type="button" class="tag-chip" data-tag="dumbbell" aria-pressed="false">
 dumbbell<span class="tag-n">1</span>
 </button>
+<button type="button" class="tag-chip" data-tag="embedding" aria-pressed="false">
+embedding<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="facet" aria-pressed="false">
+facet<span class="tag-n">1</span>
+</button>
 <button type="button" class="tag-chip" data-tag="feature" aria-pressed="false">
 feature<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="funnel" aria-pressed="false">
 funnel<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="gene-label" aria-pressed="false">
+gene-label<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="go" aria-pressed="false">
 go<span class="tag-n">1</span>
@@ -341,8 +410,8 @@ hybrid<span class="tag-n">1</span>
 <button type="button" class="tag-chip" data-tag="icon" aria-pressed="false">
 icon<span class="tag-n">1</span>
 </button>
-<button type="button" class="tag-chip" data-tag="label" aria-pressed="false">
-label<span class="tag-n">1</span>
+<button type="button" class="tag-chip" data-tag="leading-edge" aria-pressed="false">
+leading-edge<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="log2fc" aria-pressed="false">
 log2fc<span class="tag-n">1</span>
@@ -356,23 +425,26 @@ marker<span class="tag-n">1</span>
 <button type="button" class="tag-chip" data-tag="missing" aria-pressed="false">
 missing<span class="tag-n">1</span>
 </button>
-<button type="button" class="tag-chip" data-tag="network" aria-pressed="false">
-network<span class="tag-n">1</span>
-</button>
 <button type="button" class="tag-chip" data-tag="outlier" aria-pressed="false">
 outlier<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="overlay" aria-pressed="false">
 overlay<span class="tag-n">1</span>
 </button>
-<button type="button" class="tag-chip" data-tag="panel" aria-pressed="false">
-panel<span class="tag-n">1</span>
+<button type="button" class="tag-chip" data-tag="pie" aria-pressed="false">
+pie<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="proportion" aria-pressed="false">
 proportion<span class="tag-n">1</span>
 </button>
+<button type="button" class="tag-chip" data-tag="pvalue" aria-pressed="false">
+pvalue<span class="tag-n">1</span>
+</button>
 <button type="button" class="tag-chip" data-tag="qc" aria-pressed="false">
 qc<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="radial-labels" aria-pressed="false">
+radial-labels<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="rank" aria-pressed="false">
 rank<span class="tag-n">1</span>
@@ -380,8 +452,26 @@ rank<span class="tag-n">1</span>
 <button type="button" class="tag-chip" data-tag="ranking" aria-pressed="false">
 ranking<span class="tag-n">1</span>
 </button>
+<button type="button" class="tag-chip" data-tag="regulatory" aria-pressed="false">
+regulatory<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="repression" aria-pressed="false">
+repression<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="running-score" aria-pressed="false">
+running-score<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="segmented-ring" aria-pressed="false">
+segmented-ring<span class="tag-n">1</span>
+</button>
 <button type="button" class="tag-chip" data-tag="set" aria-pressed="false">
 set<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="shared" aria-pressed="false">
+shared<span class="tag-n">1</span>
+</button>
+<button type="button" class="tag-chip" data-tag="shared-axis" aria-pressed="false">
+shared-axis<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="square" aria-pressed="false">
 square<span class="tag-n">1</span>
@@ -395,23 +485,17 @@ strip<span class="tag-n">1</span>
 <button type="button" class="tag-chip" data-tag="summary" aria-pressed="false">
 summary<span class="tag-n">1</span>
 </button>
-<button type="button" class="tag-chip" data-tag="tf" aria-pressed="false">
-tf<span class="tag-n">1</span>
+<button type="button" class="tag-chip" data-tag="tap" aria-pressed="false">
+tap<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="threshold" aria-pressed="false">
 threshold<span class="tag-n">1</span>
 </button>
-<button type="button" class="tag-chip" data-tag="tissue" aria-pressed="false">
-tissue<span class="tag-n">1</span>
+<button type="button" class="tag-chip" data-tag="trs" aria-pressed="false">
+trs<span class="tag-n">1</span>
 </button>
 <button type="button" class="tag-chip" data-tag="utility" aria-pressed="false">
 utility<span class="tag-n">1</span>
-</button>
-<button type="button" class="tag-chip" data-tag="venn" aria-pressed="false">
-venn<span class="tag-n">1</span>
-</button>
-<button type="button" class="tag-chip" data-tag="volcano" aria-pressed="false">
-volcano<span class="tag-n">1</span>
 </button>
 </div>
 </details>
@@ -680,6 +764,34 @@ Single-cell / Marker expression · drawing_yh/dotplot.py
 </div>
 <div class="gallery-links">
 <a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/dotplot.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="diverging-dot-matrix" data-tags="single-cell|tf|activity|dotplot|matrix|diverging|pvalue" data-search="diverging-dot-matrix Annotated diverging dot matrix Single-cell TF activity 年轻/年老、刺激/对照或干预前后的有符号 TF/基因活性差（行×列矩阵）。 颜色=有符号效应（零中心红高蓝低），点面积=−log10(名义p)（可关），行首色点=独立分类注释；右侧上块是色标、下块是共线点大小键，均用水平左对齐标题；纯合成示例数据。 drawing_yh/diverging_dot_matrix.py single-cell tf activity dotplot matrix diverging pvalue">
+<figure>
+<a href="../generated/diverging_dot_matrix.png" class="gallery-zoom" data-lightbox="../generated/diverging_dot_matrix.png" data-caption="Annotated diverging dot matrix" aria-label="放大查看 Annotated diverging dot matrix"><img src="../generated/diverging_dot_matrix.png" alt="Annotated diverging dot matrix"></a>
+</figure>
+<div class="body">
+<h3>
+Annotated diverging dot matrix
+</h3>
+<p>
+年轻/年老、刺激/对照或干预前后的有符号 TF/基因活性差（行×列矩阵）。
+</p>
+<p>
+<em>颜色=有符号效应（零中心红高蓝低），点面积=−log10(名义p)（可关），行首色点=独立分类注释；右侧上块是色标、下块是共线点大小键，均用水平左对齐标题；纯合成示例数据。</em>
+</p>
+<div class="gallery-meta">
+Single-cell / TF activity · drawing_yh/diverging_dot_matrix.py
+</div>
+<div class="gallery-tags">
+<span>single-cell</span> <span>tf</span> <span>activity</span>
+<span>dotplot</span> <span>matrix</span> <span>diverging</span>
+<span>pvalue</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/diverging_dot_matrix.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
 ↗</a>
 </div>
 </div>
@@ -1069,6 +1181,107 @@ Omics / Differential · drawing_yh/volcano_plot/volcano_rails.py
 </div>
 </div>
 </article>
+<article class="gallery-card" id="volcano-tissues-shared-x" data-tags="volcano|DEG|label|shared-axis|tissue" data-search="volcano-tissues-shared-x Stacked tissue volcanos · shared x-axis Omics Differential 两组织或两队列的差异表达并排比较：上下两排紧凑火山图，共用一条横轴。 `volcano_tissues_shared_x(panels)` 两排共用同一效应量范围，仅底排画刻度；每排两侧基因名按 |effect|×−log10(FDR) 排布，方块同色虚线引线。默认 3.60×2.40 in、8 pt、无纵轴刻度网格；可调 `label_gap_frac` 让基因名离开方块、`rail_bottom_pad_frac` 让最底行离开 FDR 虚线。 drawing_yh/volcano_plot/volcano_shared_x.py volcano DEG label shared-axis tissue">
+<figure>
+<a href="../generated/volcano_tissues_shared_x.png" class="gallery-zoom" data-lightbox="../generated/volcano_tissues_shared_x.png" data-caption="Stacked tissue volcanos · shared x-axis" aria-label="放大查看 Stacked tissue volcanos · shared x-axis"><img src="../generated/volcano_tissues_shared_x.png" alt="Stacked tissue volcanos · shared x-axis"></a>
+</figure>
+<div class="body">
+<h3>
+Stacked tissue volcanos · shared x-axis
+</h3>
+<p>
+两组织或两队列的差异表达并排比较：上下两排紧凑火山图，共用一条横轴。
+</p>
+<p>
+<em><code>volcano_tissues_shared_x(panels)</code>
+两排共用同一效应量范围，仅底排画刻度；每排两侧基因名按
+|effect|×−log10(FDR) 排布，方块同色虚线引线。默认 3.60×2.40 in、8
+pt、无纵轴刻度网格；可调 <code>label_gap_frac</code>
+让基因名离开方块、<code>rail_bottom_pad_frac</code> 让最底行离开 FDR
+虚线。</em>
+</p>
+<div class="gallery-meta">
+Omics / Differential · drawing_yh/volcano_plot/volcano_shared_x.py
+</div>
+<div class="gallery-tags">
+<span>volcano</span> <span>DEG</span> <span>label</span>
+<span>shared-axis</span> <span>tissue</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/volcano_plot/volcano_shared_x.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="gsea-running-es-gallery" data-tags="GSEA|enrichment|running-score|pathway|deduplicated|compact|tissue|up-down|gene-label|leading-edge" data-search="gsea-running-es-gallery GSEA mini running-ES theme gallery Omics Enrichment 把多库 GSEA 按非冗余生物学主题归并后，展示少量代表性 running-enrichment 曲线；适合两组织并排、每组织上下调分排的紧凑 manuscript panel。 `gsea_running_es_gallery(panels, groups)`：输入已算好的 running ES、命中位置、排序统计量、原生 NES 与 FDR q；每个主题一条代表曲线，标题只留主题名。组内方向色（上=暖、下=冷）统一用于曲线、标题带和底部排序色带；两组之间自动在可见留白中央加中性虚线；迷你面板 1.95×1.05 in、全字 8 pt 纯黑常规。可选 `gene_labels=[{&#39;symbol&#39;: &#39;ID3&#39;, &#39;hit_index&#39;: 1}, ...]` 将代表基因以细同色引线标到真实命中条码下方并自动预留标注带。代表性词条与去重归并须在分析层先完成并记录，不把数据库做成列。 drawing_yh/gsea/running_es_gallery.py GSEA enrichment running-score pathway deduplicated compact tissue up-down gene-label leading-edge">
+<figure>
+<a href="../generated/gsea_running_es_gallery.png" class="gallery-zoom" data-lightbox="../generated/gsea_running_es_gallery.png" data-caption="GSEA mini running-ES theme gallery" aria-label="放大查看 GSEA mini running-ES theme gallery"><img src="../generated/gsea_running_es_gallery.png" alt="GSEA mini running-ES theme gallery"></a>
+</figure>
+<div class="body">
+<h3>
+GSEA mini running-ES theme gallery
+</h3>
+<p>
+把多库 GSEA 按非冗余生物学主题归并后，展示少量代表性 running-enrichment
+曲线；适合两组织并排、每组织上下调分排的紧凑 manuscript panel。
+</p>
+<p>
+<em><code>gsea_running_es_gallery(panels, groups)</code>：输入已算好的
+running ES、命中位置、排序统计量、原生 NES 与 FDR
+q；每个主题一条代表曲线，标题只留主题名。组内方向色（上=暖、下=冷）统一用于曲线、标题带和底部排序色带；两组之间自动在可见留白中央加中性虚线；迷你面板
+1.95×1.05 in、全字 8 pt 纯黑常规。可选
+<code>gene_labels=[{&amp;#x27;symbol&amp;#x27;: &amp;#x27;ID3&amp;#x27;, &amp;#x27;hit_index&amp;#x27;: 1}, ...]</code>
+将代表基因以细同色引线标到真实命中条码下方并自动预留标注带。代表性词条与去重归并须在分析层先完成并记录，不把数据库做成列。</em>
+</p>
+<div class="gallery-meta">
+Omics / Enrichment · drawing_yh/gsea/running_es_gallery.py
+</div>
+<div class="gallery-tags">
+<span>GSEA</span> <span>enrichment</span> <span>running-score</span>
+<span>pathway</span> <span>deduplicated</span> <span>compact</span>
+<span>tissue</span> <span>up-down</span> <span>gene-label</span>
+<span>leading-edge</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/gsea/running_es_gallery.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="venn-enrichment-panels" data-tags="venn|enrichment|ORA|pathway|shared|tissue|up-down|compact" data-search="venn-enrichment-panels Bidirectional Venn + enrichment bars Omics Enrichment 上下调分带的垂直比例 Venn + 区域连接的富集条：上暖下冷，每侧共用一条 -Log10(nominal P) 轴，适合组织特异/共享基因及代表通路联合展示。 `venn_enrichment_panels(groups)`：集合 ids 决定真实比例圆面积与交集，display_count 可只改圆内计数；blocks 按 top_only/bottom_only/shared 对应上圆、下圆或交集透镜，p 行由既有 `_single_enrich` 模板绘条（括号内斜体基因、名义 P 着色深浅），无多基因 term 的 shared 可只列基因一行；圆、三角引线与条同色，8 pt 全黑常规。 drawing_yh/venn/venn_enrichment_panels.py venn enrichment ORA pathway shared tissue up-down compact">
+<figure>
+<a href="../generated/venn_enrichment_panels.png" class="gallery-zoom" data-lightbox="../generated/venn_enrichment_panels.png" data-caption="Bidirectional Venn + enrichment bars" aria-label="放大查看 Bidirectional Venn + enrichment bars"><img src="../generated/venn_enrichment_panels.png" alt="Bidirectional Venn + enrichment bars"></a>
+</figure>
+<div class="body">
+<h3>
+Bidirectional Venn + enrichment bars
+</h3>
+<p>
+上下调分带的垂直比例 Venn + 区域连接的富集条：上暖下冷，每侧共用一条
+-Log10(nominal P) 轴，适合组织特异/共享基因及代表通路联合展示。
+</p>
+<p>
+<em><code>venn_enrichment_panels(groups)</code>：集合 ids
+决定真实比例圆面积与交集，display_count 可只改圆内计数；blocks 按
+top_only/bottom_only/shared 对应上圆、下圆或交集透镜，p 行由既有
+<code>_single_enrich</code> 模板绘条（括号内斜体基因、名义 P
+着色深浅），无多基因 term 的 shared
+可只列基因一行；圆、三角引线与条同色，8 pt 全黑常规。</em>
+</p>
+<div class="gallery-meta">
+Omics / Enrichment · drawing_yh/venn/venn_enrichment_panels.py
+</div>
+<div class="gallery-tags">
+<span>venn</span> <span>enrichment</span> <span>ORA</span>
+<span>pathway</span> <span>shared</span> <span>tissue</span>
+<span>up-down</span> <span>compact</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/venn/venn_enrichment_panels.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
 <article class="gallery-card" id="pca" data-tags="PCA|QC" data-search="pca PCA score plot QC Dimension reduction 样本整体结构、批次、分组分离。 pca_score_plot：散点 + 组内 95% 置信椭圆（卡方分位数，非固定 1.96 SD）；用于 QC 和组间结构展示。 drawing_yh/pca/__init__.py PCA QC">
 <figure>
 <a href="../generated/pca_score.png" class="gallery-zoom" data-lightbox="../generated/pca_score.png" data-caption="PCA score plot" aria-label="放大查看 PCA score plot"><img src="../generated/pca_score.png" alt="PCA score plot"></a>
@@ -1310,6 +1523,92 @@ Composition / Set overlap · drawing_yh/venn/venn_plot.py
 </div>
 </div>
 </article>
+<article class="gallery-card" id="chord" data-tags="network|chord" data-search="chord Chord diagram Network Flow / relation 有向加权网络，如细胞通讯 sender → receiver。 ribbon 宽度表示权重，颜色跟 sender 对齐。 drawing_yh/chord/main.py network chord">
+<figure>
+<a href="../generated/chord_diagram.png" class="gallery-zoom" data-lightbox="../generated/chord_diagram.png" data-caption="Chord diagram" aria-label="放大查看 Chord diagram"><img src="../generated/chord_diagram.png" alt="Chord diagram"></a>
+</figure>
+<div class="body">
+<h3>
+Chord diagram
+</h3>
+<p>
+有向加权网络，如细胞通讯 sender → receiver。
+</p>
+<p>
+<em>ribbon 宽度表示权重，颜色跟 sender 对齐。</em>
+</p>
+<div class="gallery-meta">
+Network / Flow / relation · drawing_yh/chord/main.py
+</div>
+<div class="gallery-tags">
+<span>network</span> <span>chord</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/chord/main.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="lr-chord-panel" data-tags="network|chord|ligand-receptor|panel" data-search="lr-chord-panel LR chord panel Network Flow / relation 配体-受体弦图的横向多面板比较。 共享 legend、可选 rescue 灰边、边编号和方向色，适合 aging / intervention 对照。 drawing_yh/chord/main.py network chord ligand-receptor panel">
+<figure>
+<a href="../generated/lr_chord_panel.png" class="gallery-zoom" data-lightbox="../generated/lr_chord_panel.png" data-caption="LR chord panel" aria-label="放大查看 LR chord panel"><img src="../generated/lr_chord_panel.png" alt="LR chord panel"></a>
+</figure>
+<div class="body">
+<h3>
+LR chord panel
+</h3>
+<p>
+配体-受体弦图的横向多面板比较。
+</p>
+<p>
+<em>共享 legend、可选 rescue 灰边、边编号和方向色，适合 aging /
+intervention 对照。</em>
+</p>
+<div class="gallery-meta">
+Network / Flow / relation · drawing_yh/chord/main.py
+</div>
+<div class="gallery-tags">
+<span>network</span> <span>chord</span> <span>ligand-receptor</span>
+<span>panel</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/chord/main.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="rim-annotated-directional-chord" data-tags="network|chord|ligand-receptor|directional|segmented-ring|radial-labels|compact" data-search="rim-annotated-directional-chord Rim-annotated directional chord Network Flow / relation 固定 7 pt 标签的极紧凑单向通讯面板：仅画入选事件，ribbon 颜色区分上调／下调方向，配体／受体写在对应细胞类型弧外。 `rim_annotated_directional_chord(matrix, names, colors, edge_direction_colors=..., rim_labels=...)`：每事件独立权重与方向色；外环每细胞类型一段实线弧，起止角度与 RGB 精确继承内环；内置交错文字框审计、外环颜色/角度校验和文字净距。图为视网膜–脉络膜 CellChat 项目的批准版式示例。 drawing_yh/chord/rim_annotated.py network chord ligand-receptor directional segmented-ring radial-labels compact">
+<figure>
+<a href="../generated/rim_annotated_directional_chord.png" class="gallery-zoom" data-lightbox="../generated/rim_annotated_directional_chord.png" data-caption="Rim-annotated directional chord" aria-label="放大查看 Rim-annotated directional chord"><img src="../generated/rim_annotated_directional_chord.png" alt="Rim-annotated directional chord"></a>
+</figure>
+<div class="body">
+<h3>
+Rim-annotated directional chord
+</h3>
+<p>
+固定 7 pt 标签的极紧凑单向通讯面板：仅画入选事件，ribbon
+颜色区分上调／下调方向，配体／受体写在对应细胞类型弧外。
+</p>
+<p>
+<em><code>rim_annotated_directional_chord(matrix, names, colors, edge_direction_colors=..., rim_labels=...)</code>：每事件独立权重与方向色；外环每细胞类型一段实线弧，起止角度与
+RGB
+精确继承内环；内置交错文字框审计、外环颜色/角度校验和文字净距。图为视网膜–脉络膜
+CellChat 项目的批准版式示例。</em>
+</p>
+<div class="gallery-meta">
+Network / Flow / relation · drawing_yh/chord/rim_annotated.py
+</div>
+<div class="gallery-tags">
+<span>network</span> <span>chord</span> <span>ligand-receptor</span>
+<span>directional</span> <span>segmented-ring</span>
+<span>radial-labels</span> <span>compact</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/chord/rim_annotated.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
 <article class="gallery-card" id="hub-spoke" data-tags="network|TF" data-search="hub-spoke Hub-spoke network Network Flow / relation 中心 TF / ligand 与 target/cell type 的辐射网络。 适合展示一个核心节点的调控范围。 drawing_yh/network/hub_spoke.py network TF">
 <figure>
 <a href="../generated/hub_spoke.png" class="gallery-zoom" data-lightbox="../generated/hub_spoke.png" data-caption="Hub-spoke network" aria-label="放大查看 Hub-spoke network"><img src="../generated/hub_spoke.png" alt="Hub-spoke network"></a>
@@ -1332,6 +1631,69 @@ Network / Flow / relation · drawing_yh/network/hub_spoke.py
 </div>
 <div class="gallery-links">
 <a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/network/hub_spoke.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="pie-enrichment-network" data-tags="network|enrichment|pathway|pie|single-cell|cell-type|compact" data-search="pie-enrichment-network Pie-node enrichment network Omics Enrichment network 方向成对的功能富集图谱：节点为统一功能概念，饼=细胞类型贡献，大小=唯一基因数，边=共享基因。 `pie_enrichment_network(panels, palette=..., cell_type_order=...)`：紧凑双面板、功能叶高亮与斜体基因卡；节点用面积编码基因数，右侧为外置细胞类型与真实尺度圆圈图例。 drawing_yh/network/pie_enrichment_network.py network enrichment pathway pie single-cell cell-type compact">
+<figure>
+<a href="../generated/pie_enrichment_network.png" class="gallery-zoom" data-lightbox="../generated/pie_enrichment_network.png" data-caption="Pie-node enrichment network" aria-label="放大查看 Pie-node enrichment network"><img src="../generated/pie_enrichment_network.png" alt="Pie-node enrichment network"></a>
+</figure>
+<div class="body">
+<h3>
+Pie-node enrichment network
+</h3>
+<p>
+方向成对的功能富集图谱：节点为统一功能概念，饼=细胞类型贡献，大小=唯一基因数，边=共享基因。
+</p>
+<p>
+<em><code>pie_enrichment_network(panels, palette=..., cell_type_order=...)</code>：紧凑双面板、功能叶高亮与斜体基因卡；节点用面积编码基因数，右侧为外置细胞类型与真实尺度圆圈图例。</em>
+</p>
+<div class="gallery-meta">
+Omics / Enrichment network ·
+drawing_yh/network/pie_enrichment_network.py
+</div>
+<div class="gallery-tags">
+<span>network</span> <span>enrichment</span> <span>pathway</span>
+<span>pie</span> <span>single-cell</span> <span>cell-type</span>
+<span>compact</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/network/pie_enrichment_network.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
+↗</a>
+</div>
+</div>
+</article>
+<article class="gallery-card" id="embedding-regulatory-network" data-tags="single-cell|umap|embedding|network|regulatory|tap|trs|directed|activation|repression|facet" data-search="embedding-regulatory-network Embedding + directed regulatory network overlay Single-cell Embedding network 单细胞 UMAP/嵌入图上叠加两组有向关系：上排激活箭头（TAP 式），下排抑制平头线（TRS 式，仅跨状态）；每列一个源状态、固定编号节点、底部编号键。 `embedding_regulatory_network(coords, labels, nodes=..., activation_edges=..., repression_edges=...)`：淡灰全细胞底图 + 源状态色云；箭头/平头线颜色随源节点，线宽与箭头随权重；2×4 宽版 8 pt、全部文字纯黑常规（节点内白色编号除外）。示例为自包含合成坐标与演示边权，仅供版式预览；真实图由上游传入推断好的边表与节点坐标。 drawing_yh/network/embedding_regulatory_network.py single-cell umap embedding network regulatory tap trs directed activation repression facet">
+<figure>
+<a href="../generated/embedding_regulatory_network.png" class="gallery-zoom" data-lightbox="../generated/embedding_regulatory_network.png" data-caption="Embedding + directed regulatory network overlay" aria-label="放大查看 Embedding + directed regulatory network overlay"><img src="../generated/embedding_regulatory_network.png" alt="Embedding + directed regulatory network overlay"></a>
+</figure>
+<div class="body">
+<h3>
+Embedding + directed regulatory network overlay
+</h3>
+<p>
+单细胞 UMAP/嵌入图上叠加两组有向关系：上排激活箭头（TAP
+式），下排抑制平头线（TRS
+式，仅跨状态）；每列一个源状态、固定编号节点、底部编号键。
+</p>
+<p>
+<em><code>embedding_regulatory_network(coords, labels, nodes=..., activation_edges=..., repression_edges=...)</code>：淡灰全细胞底图
++ 源状态色云；箭头/平头线颜色随源节点，线宽与箭头随权重；2×4 宽版 8
+pt、全部文字纯黑常规（节点内白色编号除外）。示例为自包含合成坐标与演示边权，仅供版式预览；真实图由上游传入推断好的边表与节点坐标。</em>
+</p>
+<div class="gallery-meta">
+Single-cell / Embedding network ·
+drawing_yh/network/embedding_regulatory_network.py
+</div>
+<div class="gallery-tags">
+<span>single-cell</span> <span>umap</span> <span>embedding</span>
+<span>network</span> <span>regulatory</span> <span>tap</span>
+<span>trs</span> <span>directed</span> <span>activation</span>
+<span>repression</span> <span>facet</span>
+</div>
+<div class="gallery-links">
+<a href="https://github.com/Genesi599/python-drawing-yh/blob/main/drawing_yh/network/embedding_regulatory_network.py" target="_blank" rel="noopener" title="在新标签页打开 GitHub 源码">源码/示例
 ↗</a>
 </div>
 </div>
@@ -1539,22 +1901,12 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 document.addEventListener('click', function (e) {
   if (e.target.tagName !== 'IMG' || e.target.closest('.img-toolbar')) return;
-  // 已有遮罩就不再叠加（原来连点会创建多层，关掉一层还剩一层）
-  if (document.querySelector('.img-lightbox')) return;
   var m = document.createElement('div');
   m.className = 'img-lightbox';
   var img = document.createElement('img');
   img.src = e.target.src;
   img.alt = e.target.alt || '';
   m.appendChild(img);
-  // 显式关闭按钮：色块上点哪都能关，但用户需要一个看得见的出口
-  var btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'img-lightbox-close';
-  btn.setAttribute('aria-label', '关闭');
-  btn.textContent = '× 关闭';
-  btn.addEventListener('click', function (ev) { ev.stopPropagation(); m.remove(); });
-  m.appendChild(btn);
   m.addEventListener('click', function () { m.remove(); });
   document.body.appendChild(m);
 });
